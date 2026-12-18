@@ -243,7 +243,7 @@ O healthcheck do compose usa `/health/ready`. Com o RabbitMQ parado, o `ready` d
 
 O nginx do gateway não faz health check ativo, porque a versão aberta não suporta. Uma réplica caída sai do balanceamento só quando uma requisição falha, pela diretiva `proxy_next_upstream`.
 
-O endpoint `/metrics` não tem autenticação. No gateway (porta 8082), cada requisição cai em uma réplica do Consolidado, por round robin, então um scrape pelo gateway não cobre as duas réplicas. Em produção, o scrape seria por réplica, com service discovery. O exportador Prometheus é o pacote `OpenTelemetry.Exporter.Prometheus.AspNetCore` na versão `1.22.0-beta.1`, que ainda é beta. O compose não inclui Prometheus: o `/metrics` fica exposto para um coletor externo, e nada coleta essas métricas localmente.
+O endpoint `/metrics` não tem autenticação. No gateway (porta 8082), cada requisição cai em uma réplica do Consolidado, por round robin, então um scrape pelo gateway não cobre as duas réplicas. Em produção, o scrape seria por réplica, com service discovery. O exportador Prometheus é o pacote `OpenTelemetry.Exporter.Prometheus.AspNetCore` na versão `1.22.0-beta.1`, que ainda é beta. O compose não inclui Prometheus: o `/metrics` fica exposto para um coletor externo, e nada coleta essas métricas localmente. O `/metrics` também fica público pelos gateways: pelo nginx do Consolidado, na porta 8082, e pelo painel, em `/api/consolidado/metrics`, na porta 8080. Isso é aceitável só em uso local.
 
 ### Painel de saldo
 

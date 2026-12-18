@@ -37,3 +37,4 @@ O problema tem dois pontos:
 - Há uma tabela de outbox e um processo de publicação, que entram nas migrações do serviço de Lançamentos.
 - Latência entre o registro e a atualização do saldo consolidado é aceita e documentada como consistência eventual (ver ADR 0002).
 - Docker Compose precisa subir o RabbitMQ para executar a aplicação.
+- Sob escrita concorrente, o isolamento RepeatableRead padrão do outbox gerava erro 40001 e a entrega travava: 234 de 1000 eventos em 60 s, na medição da correção. O outbox passou a ReadCommitted com QueryDelay de 100 ms: 1000 de 1000 em 6 s, na mesma medição. Prova versionada: `tests/Lancamentos.IntegrationTests/OutboxSobConcorrenciaTests.cs`, commit `22e1288`. Trade-off: consulta ao banco a cada 100 ms com o outbox ocioso.

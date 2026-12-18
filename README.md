@@ -313,6 +313,7 @@ As decisões técnicas, com contexto, alternativas descartadas e consequências,
 - [ADR 0007: Um lojista por instância como premissa](docs/adr/0007-um-lojista-por-instancia.md)
 - [ADR 0008: Idempotência do consumidor por tabela de mensagens processadas](docs/adr/0008-idempotencia-do-consumidor.md)
 - Ajuste de configuração do RabbitMQ (commit `795d3ba`): o uso de CPU em repouso caiu de picos de cerca de 420% para cerca de 1%, segundo medição feita em 18/12.
+- Outbox com ReadCommitted e QueryDelay de 100 ms (commit `22e1288`): sob escrita concorrente, o isolamento RepeatableRead padrão gerava erro 40001 e travava a entrega (234 de 1000 eventos em 60 s, na medição da correção). Com a mudança, 1000 de 1000 em 6 s. Prova: `tests/Lancamentos.IntegrationTests/OutboxSobConcorrenciaTests.cs`. Trade-off: consulta ao banco a cada 100 ms com o outbox ocioso.
 
 ## Melhorias futuras
 

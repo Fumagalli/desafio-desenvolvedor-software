@@ -27,15 +27,31 @@ public class LancamentosApiTests
         Assert.Equal(["Falha no servidor (HTTP 502)."], resultado.Erros);
     }
 
+    [Fact]
+    public async Task Listagem_usa_caminho_relativo_a_base_do_painel()
+    {
+        var resposta = new RespostaFixa(HttpStatusCode.OK, "[]");
+        var api = new LancamentosApi(new HttpClient(resposta) { BaseAddress = new Uri("http://painel/app/") });
+
+        await api.ListarAsync(new DateOnly(2026, 12, 18));
+
+        Assert.Equal("http://painel/app/api/lancamentos/lancamentos?data=2026-12-18&tamanho=200", resposta.Endereco);
+    }
+
     private static LancamentosApi Api(HttpStatusCode status, string corpo) =>
         new(new HttpClient(new RespostaFixa(status, corpo)) { BaseAddress = new Uri("http://painel/") });
 
     private sealed class RespostaFixa(HttpStatusCode status, string corpo) : HttpMessageHandler
     {
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
-            Task.FromResult(new HttpResponseMessage(status)
+        public string? Endereco { get; private set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Endereco = request.RequestUri?.AbsoluteUri;
+            return Task.FromResult(new HttpResponseMessage(status)
             {
                 Content = new StringContent(corpo, Encoding.UTF8, "application/json")
             });
+        }
     }
 }

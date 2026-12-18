@@ -17,18 +17,18 @@
         </div>
         <div class="col-md-2">
             <label class="form-label" for="valor">Valor</label>
-            <input id="valor" type="number" step="0.01" class="form-control" @bind="_novo.Valor" />
+            <input id="valor" type="number" step="0.01" min="0.01" required placeholder="0,00" class="form-control" @bind="_novo.Valor" />
         </div>
         <div class="col-md-2">
             <label class="form-label" for="data">Data</label>
-            <input id="data" type="date" class="form-control" @bind="_novo.Data" />
+            <input id="data" type="date" required class="form-control" @bind="_novo.Data" />
         </div>
         <div class="col-md-4">
             <label class="form-label" for="descricao">Descrição</label>
             <input id="descricao" class="form-control" maxlength="200" @bind="_novo.Descricao" />
         </div>
         <div class="col-md-2 d-flex align-items-end">
-            <button type="submit" class="btn btn-primary w-100" disabled="@_enviando">Registrar</button>
+            <button type="submit" class="btn btn-primary w-100" disabled="@_enviando">@(_enviando ? "Enviando..." : "Registrar")</button>
         </div>
     </div>
 </form>
@@ -53,7 +53,7 @@
         if (!resultado.Sucesso)
             return;
 
-        _mensagem = "Lançamento registrado. O saldo é atualizado em alguns segundos.";
+        _mensagem = "Lançamento registrado.";
         var data = _novo.Data;
         _novo = new() { Data = data };
         await Registrado.InvokeAsync(data);

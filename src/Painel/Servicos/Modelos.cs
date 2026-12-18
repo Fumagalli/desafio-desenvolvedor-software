@@ -3,7 +3,7 @@ namespace Painel.Servicos;
 public sealed class NovoLancamento
 {
     public string Tipo { get; set; } = "Credito";
-    public decimal Valor { get; set; }
+    public decimal? Valor { get; set; }
     public DateOnly Data { get; set; } = DateOnly.FromDateTime(DateTime.Today);
     public string? Descricao { get; set; }
 }

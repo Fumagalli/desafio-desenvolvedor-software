@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 
@@ -12,7 +13,9 @@ internal static class ApiHttp
             using var resposta = await requisicao();
 
             if (!resposta.IsSuccessStatusCode)
-                return Resultado<T>.Falha(await LerErrosAsync(resposta));
+                return Resultado<T>.Falha(resposta.StatusCode == HttpStatusCode.UnprocessableEntity
+                    ? ["Este envio já foi registrado com outros dados. Confira a lista antes de enviar de novo."]
+                    : await LerErrosAsync(resposta)) with { Status = resposta.StatusCode };
 
             return await resposta.Content.ReadFromJsonAsync<T>() is { } valor
                 ? Resultado<T>.Ok(valor)
@@ -20,7 +23,7 @@ internal static class ApiHttp
         }
         catch (TaskCanceledException)
         {
-            return Resultado<T>.Falha("O servidor demorou demais para responder. Confira a lista antes de enviar de novo.");
+            return Resultado<T>.Falha("O servidor demorou demais para responder. Reenvie sem alterar o formulário: o lançamento não será duplicado.");
         }
         catch (Exception erro) when (erro is HttpRequestException or JsonException)
         {

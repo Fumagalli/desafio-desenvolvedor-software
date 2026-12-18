@@ -14,6 +14,7 @@ builder.Services.AddScoped(sp => new HttpClient
 });
 
 builder.Services.AddScoped<LancamentosApi>();
+builder.Services.AddScoped<EnvioDeLancamento>();
 builder.Services.AddScoped<ConsolidadoApi>();
 builder.Services.AddScoped<AutoscalerApi>();
 builder.Services.AddSingleton(TimeProvider.System);

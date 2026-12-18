@@ -11,7 +11,7 @@ public class LancamentosApiTests
     {
         var api = Api(HttpStatusCode.BadRequest, """{ "title": "Erro", "errors": { "valor": ["Valor inválido."] } }""");
 
-        var resultado = await api.RegistrarAsync(new NovoLancamento());
+        var resultado = await api.RegistrarAsync(new NovoLancamento(), "chave");
 
         Assert.False(resultado.Sucesso);
         Assert.Equal(["Valor inválido."], resultado.Erros);
@@ -39,13 +39,13 @@ public class LancamentosApiTests
     }
 
     [Fact]
-    public async Task Timeout_orienta_a_conferir_a_lista_antes_de_reenviar()
+    public async Task Timeout_orienta_a_reenviar_sem_alterar_o_formulario()
     {
         var api = new LancamentosApi(new HttpClient(new SemResposta()) { BaseAddress = new Uri("http://painel/") });
 
-        var resultado = await api.RegistrarAsync(new NovoLancamento());
+        var resultado = await api.RegistrarAsync(new NovoLancamento(), "chave");
 
-        Assert.Equal(["O servidor demorou demais para responder. Confira a lista antes de enviar de novo."], resultado.Erros);
+        Assert.Equal(["O servidor demorou demais para responder. Reenvie sem alterar o formulário: o lançamento não será duplicado."], resultado.Erros);
     }
 
     private static LancamentosApi Api(HttpStatusCode status, string corpo) =>

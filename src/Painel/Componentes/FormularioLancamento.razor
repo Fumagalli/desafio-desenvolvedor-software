@@ -1,4 +1,4 @@
-@inject LancamentosApi Api
+@inject EnvioDeLancamento Envio
 
 <form class="card card-body mb-3" @onsubmit="RegistrarAsync" @onsubmit:preventDefault>
     <h2 class="h5">Novo lançamento</h2>
@@ -46,7 +46,7 @@
     {
         _enviando = true;
         _mensagem = null;
-        var resultado = await Api.RegistrarAsync(_novo);
+        var resultado = await Envio.EnviarAsync(_novo);
         _erros = resultado.Erros;
         _enviando = false;
 

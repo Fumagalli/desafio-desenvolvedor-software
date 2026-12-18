@@ -1,3 +1,5 @@
+using System.Net;
+
 namespace Painel.Servicos;
 
 public sealed class NovoLancamento
@@ -14,6 +16,8 @@ public sealed record SaldoDiario(DateOnly Data, decimal TotalCreditos, decimal T
 
 public sealed record Resultado<T>(T? Valor, IReadOnlyList<string> Erros)
 {
+    public HttpStatusCode? Status { get; init; }
+
     public bool Sucesso => Erros.Count == 0;
 
     public static Resultado<T> Ok(T valor) => new(valor, []);

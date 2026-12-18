@@ -18,6 +18,9 @@ public sealed record ChaveIdempotencia(string Chave, string Impressao, Guid Lanc
             CultureInfo.InvariantCulture,
             $"{lancamento.Tipo}|{lancamento.Valor:0.00}|{lancamento.Data:yyyy-MM-dd}|{lancamento.Descricao}");
 
+        if (lancamento.Origem is not null)
+            conteudo += $"|{lancamento.Origem}";
+
         return new ChaveIdempotencia(chave, Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(conteudo))), lancamento.Id);
     }
 }

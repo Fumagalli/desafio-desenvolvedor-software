@@ -12,7 +12,7 @@ public class RegistrarLancamentoHandlerTests
     [Fact]
     public async Task Grava_e_publica_antes_de_salvar()
     {
-        var comando = new RegistrarLancamentoCommand(TipoLancamento.Debito, 5m, DateOnly.FromDateTime(DateTime.UtcNow), null);
+        var comando = new RegistrarLancamentoCommand(TipoLancamento.Debito, 5m, DateOnly.FromDateTime(DateTime.UtcNow), null, Origem: "painel");
 
         var lancamento = await Handler.ExecutarAsync(comando, CancellationToken.None);
 
@@ -20,6 +20,7 @@ public class RegistrarLancamentoHandlerTests
         Assert.Equal(lancamento.Id, _fake.Evento!.LancamentoId);
         Assert.Equal(TipoLancamento.Debito, _fake.Evento.Tipo);
         Assert.Equal(5m, _fake.Evento.Valor);
+        Assert.Equal("painel", _fake.Evento.Origem);
     }
 
     [Fact]

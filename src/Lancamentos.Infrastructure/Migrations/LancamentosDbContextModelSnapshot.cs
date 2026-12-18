@@ -57,6 +57,10 @@ namespace Lancamentos.Infrastructure.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<string>("Origem")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
                     b.Property<string>("Tipo")
                         .IsRequired()
                         .HasMaxLength(10)

@@ -3,7 +3,7 @@ using Lancamentos.Domain;
 
 namespace Lancamentos.Application;
 
-public sealed record RegistrarLancamentoCommand(TipoLancamento Tipo, decimal Valor, DateOnly Data, string? Descricao, string? Chave = null);
+public sealed record RegistrarLancamentoCommand(TipoLancamento Tipo, decimal Valor, DateOnly Data, string? Descricao, string? Chave = null, string? Origem = null);
 
 public sealed class RegistrarLancamentoHandler(
     ILancamentoRepository repositorio,
@@ -14,7 +14,7 @@ public sealed class RegistrarLancamentoHandler(
 {
     public async Task<Lancamento> ExecutarAsync(RegistrarLancamentoCommand comando, CancellationToken cancellationToken)
     {
-        var lancamento = Lancamento.Registrar(comando.Tipo, comando.Valor, comando.Data, comando.Descricao, AgoraEmMicrossegundos());
+        var lancamento = Lancamento.Registrar(comando.Tipo, comando.Valor, comando.Data, comando.Descricao, AgoraEmMicrossegundos(), comando.Origem);
         var chave = string.IsNullOrWhiteSpace(comando.Chave) ? null : ChaveIdempotencia.Para(comando.Chave, lancamento);
 
         if (chave is not null && await chaves.ObterAsync(chave.Chave, cancellationToken) is { } anterior)
@@ -22,7 +22,7 @@ public sealed class RegistrarLancamentoHandler(
 
         repositorio.Adicionar(lancamento);
         await publicador.PublicarAsync(
-            new LancamentoRegistrado(lancamento.Id, lancamento.Data, lancamento.Tipo, lancamento.Valor, lancamento.CriadoEm),
+            new LancamentoRegistrado(lancamento.Id, lancamento.Data, lancamento.Tipo, lancamento.Valor, lancamento.CriadoEm, lancamento.Origem),
             cancellationToken);
 
         if (chave is not null)

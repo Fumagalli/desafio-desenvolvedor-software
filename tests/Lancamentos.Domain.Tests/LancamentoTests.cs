@@ -99,6 +99,26 @@ public class LancamentoTests
         Assert.Equal(Data.AddDays(2), lancamento.Data);
     }
 
+    [Theory]
+    [InlineData("  painel  ", "painel")]
+    [InlineData("   ", null)]
+    [InlineData(null, null)]
+    public void Registrar_normaliza_a_origem(string? origem, string? esperada)
+    {
+        var lancamento = Lancamento.Registrar(TipoLancamento.Credito, 1m, Data, null, Agora, origem);
+
+        Assert.Equal(esperada, lancamento.Origem);
+    }
+
+    [Fact]
+    public void Registrar_com_origem_longa_falha()
+    {
+        var excecao = Assert.Throws<DomainException>(() => Lancamento.Registrar(
+            TipoLancamento.Credito, 1m, Data, null, Agora, new string('a', Lancamento.TamanhoMaximoOrigem + 1)));
+
+        Assert.Equal("origem", excecao.Campo);
+    }
+
     [Fact]
     public void Registrar_sem_data_falha()
     {

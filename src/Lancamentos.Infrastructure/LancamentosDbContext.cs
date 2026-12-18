@@ -43,6 +43,7 @@ public sealed class LancamentosDbContext(DbContextOptions<LancamentosDbContext> 
         lancamento.Property(x => x.Data);
         lancamento.Property(x => x.Descricao).HasMaxLength(Lancamento.TamanhoMaximoDescricao);
         lancamento.Property(x => x.CriadoEm);
+        lancamento.Property(x => x.Origem).HasMaxLength(Lancamento.TamanhoMaximoOrigem);
         lancamento.Ignore(x => x.ValorComSinal);
         lancamento.HasIndex(x => new { x.Data, x.Id });
 

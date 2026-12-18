@@ -8,12 +8,12 @@ using Microsoft.OpenApi;
 
 namespace Lancamentos.Api;
 
-public sealed record RegistrarLancamentoRequest(TipoLancamento Tipo, decimal Valor, DateOnly Data, string? Descricao);
+public sealed record RegistrarLancamentoRequest(TipoLancamento Tipo, decimal Valor, DateOnly Data, string? Descricao, string? Origem = null);
 
-public sealed record LancamentoResponse(Guid Id, TipoLancamento Tipo, decimal Valor, DateOnly Data, string? Descricao, DateTimeOffset CriadoEm)
+public sealed record LancamentoResponse(Guid Id, TipoLancamento Tipo, decimal Valor, DateOnly Data, string? Descricao, DateTimeOffset CriadoEm, string? Origem)
 {
     public static LancamentoResponse De(Lancamento lancamento) => new(
-        lancamento.Id, lancamento.Tipo, lancamento.Valor, lancamento.Data, lancamento.Descricao, lancamento.CriadoEm);
+        lancamento.Id, lancamento.Tipo, lancamento.Valor, lancamento.Data, lancamento.Descricao, lancamento.CriadoEm, lancamento.Origem);
 }
 
 internal static class LancamentoEndpoints
@@ -31,12 +31,12 @@ internal static class LancamentoEndpoints
             RegistrarLancamentoHandler handler,
             CancellationToken cancellationToken) =>
         {
-            var comando = new RegistrarLancamentoCommand(request.Tipo, request.Valor, request.Data, request.Descricao, chave);
+            var comando = new RegistrarLancamentoCommand(request.Tipo, request.Valor, request.Data, request.Descricao, chave, request.Origem);
             var lancamento = await handler.ExecutarAsync(comando, cancellationToken);
             return Results.Created($"/lancamentos/{lancamento.Id}", LancamentoResponse.De(lancamento));
         })
             .WithSummary("Registra um crédito ou débito")
-            .WithDescription("Tipo Credito ou Debito, valor positivo com até 2 casas, data yyyy-MM-dd e descrição opcional de até 200 caracteres. A data vai de 365 dias atrás até 1 dia à frente (UTC). Com o cabeçalho Idempotency-Key, repetir o mesmo corpo devolve o mesmo lançamento; corpo diferente devolve 422.")
+            .WithDescription("Tipo Credito ou Debito, valor positivo com até 2 casas, data yyyy-MM-dd e descrição opcional de até 200 caracteres. A data vai de 365 dias atrás até 1 dia à frente (UTC). Origem é opcional (até 50 caracteres) e identifica o canal, não o autor. Com o cabeçalho Idempotency-Key, repetir o mesmo corpo devolve o mesmo lançamento; corpo diferente devolve 422.")
             .Produces<LancamentoResponse>(StatusCodes.Status201Created)
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status429TooManyRequests)
@@ -51,7 +51,8 @@ internal static class LancamentoEndpoints
                         ["tipo"] = "Credito",
                         ["valor"] = 150.75m,
                         ["data"] = DateTime.UtcNow.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-                        ["descricao"] = "Venda no balcão"
+                        ["descricao"] = "Venda no balcão",
+                        ["origem"] = "caixa"
                     };
                 }
 

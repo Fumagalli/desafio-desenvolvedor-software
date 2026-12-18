@@ -10,4 +10,5 @@ public sealed record LancamentoRegistrado(
     DateOnly Data,
     TipoLancamento Tipo,
     decimal Valor,
-    DateTimeOffset RegistradoEm);
+    DateTimeOffset RegistradoEm,
+    string? Origem = null);

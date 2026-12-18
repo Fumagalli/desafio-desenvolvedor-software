@@ -75,6 +75,19 @@ public sealed class IdempotenciaTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Origem_e_gravada_devolvida_e_faz_parte_do_corpo()
+    {
+        using var primeira = await EnviarAsync("venda-4", 10m, "painel");
+        using var repetida = await EnviarAsync("venda-4", 10m, "painel");
+        using var diferente = await EnviarAsync("venda-4", 10m, "caixa");
+        var gravado = await _cliente.GetFromJsonAsync<JsonElement>(primeira.Headers.Location!.ToString());
+
+        Assert.Equal(HttpStatusCode.Created, repetida.StatusCode);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, diferente.StatusCode);
+        Assert.Equal("painel", gravado.GetProperty("origem").GetString());
+    }
+
+    [Fact]
     public async Task Sem_chave_cada_requisicao_cria_um_lancamento()
     {
         using var primeira = await EnviarAsync(null, 10m);
@@ -91,11 +104,11 @@ public sealed class IdempotenciaTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.BadRequest, resposta.StatusCode);
     }
 
-    private async Task<HttpResponseMessage> EnviarAsync(string? chave, decimal valor)
+    private async Task<HttpResponseMessage> EnviarAsync(string? chave, decimal valor, string? origem = null)
     {
         using var requisicao = new HttpRequestMessage(HttpMethod.Post, "/lancamentos")
         {
-            Content = JsonContent.Create(new { tipo = "Credito", valor, data = Data })
+            Content = JsonContent.Create(new { tipo = "Credito", valor, data = Data, origem })
         };
 
         if (chave is not null)

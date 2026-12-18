@@ -61,6 +61,12 @@ internal static class LancamentoEndpoints
                 return Task.CompletedTask;
             });
 
+        grupo.MapGet("/totais", async (DateOnly data, ILancamentoRepository repositorio, CancellationToken cancellationToken) =>
+            Results.Ok(await repositorio.TotalizarAsync(data, cancellationToken)))
+            .WithSummary("Soma os créditos e débitos de uma data")
+            .Produces<TotaisDoDia>()
+            .ProducesProblem(StatusCodes.Status400BadRequest);
+
         grupo.MapGet("/{id:guid}", async (Guid id, ILancamentoRepository repositorio, CancellationToken cancellationToken) =>
             await repositorio.ObterPorIdAsync(id, cancellationToken) is { } lancamento
                 ? Results.Ok(LancamentoResponse.De(lancamento))

@@ -19,6 +19,12 @@ public static class DependencyInjection
         services.AddScoped<ISaldoRepository, SaldoRepository>();
         services.AddScoped<AplicarLancamentoHandler>();
         services.AddSingleton<ReprocessadorFilaDeErro>();
+        services.AddScoped<ReconciliarSaldoHandler>();
+        services.AddHttpClient<ILancamentosClient, LancamentosClient>(http =>
+        {
+            http.BaseAddress = new Uri(configuration["Lancamentos:Url"] ?? "http://localhost:8081");
+            http.Timeout = TimeSpan.FromSeconds(5);
+        });
 
         services.AddMassTransit(bus =>
         {

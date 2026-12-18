@@ -58,6 +58,9 @@ public class RegistrarLancamentoHandlerTests
             return Task.CompletedTask;
         }
 
+        public Task<TotaisDoDia> TotalizarAsync(DateOnly data, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
         public Task<ChaveIdempotencia?> ObterAsync(string chave, CancellationToken cancellationToken) =>
             Task.FromResult<ChaveIdempotencia?>(null);
 

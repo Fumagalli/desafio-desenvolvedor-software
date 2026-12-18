@@ -13,6 +13,17 @@ internal sealed class LancamentoRepository(LancamentosDbContext contexto) : ILan
     public Task<Lancamento?> ObterPorIdAsync(Guid id, CancellationToken cancellationToken) =>
         contexto.Lancamentos.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
 
+    public async Task<TotaisDoDia> TotalizarAsync(DateOnly data, CancellationToken cancellationToken)
+    {
+        var porTipo = await contexto.Lancamentos.AsNoTracking()
+            .Where(x => x.Data == data)
+            .GroupBy(x => x.Tipo)
+            .Select(grupo => new { Tipo = grupo.Key, Total = grupo.Sum(x => x.Valor) })
+            .ToDictionaryAsync(x => x.Tipo, x => x.Total, cancellationToken);
+
+        return new TotaisDoDia(data, porTipo.GetValueOrDefault(TipoLancamento.Credito), porTipo.GetValueOrDefault(TipoLancamento.Debito));
+    }
+
     public async Task<IReadOnlyList<Lancamento>> ListarPorDataAsync(DateOnly data, int pagina, int tamanho, CancellationToken cancellationToken) =>
         await contexto.Lancamentos.AsNoTracking()
             .Where(x => x.Data == data)

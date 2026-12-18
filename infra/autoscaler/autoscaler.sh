@@ -45,7 +45,7 @@ requisicoes_totais() {
 }
 
 mensagens_na_fila() {
-  curl -sf -u guest:guest "http://rabbitmq:15672/api/queues/%2F/consolidado-lancamento-registrado" | jq -r '.messages // 0'
+  curl -sf -u "${RABBITMQ_USER:-fluxocaixa}:${RABBITMQ_PASS:-fluxocaixa-local}" "http://rabbitmq:15672/api/queues/%2F/consolidado-lancamento-registrado" | jq -r '.messages // 0'
 }
 
 : > "$EVENTOS"

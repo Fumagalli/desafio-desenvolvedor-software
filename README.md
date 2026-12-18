@@ -266,7 +266,7 @@ A ingestão a 50 eventos por segundo não foi medida.
 
 ## Capacidade e quando escalar
 
-Medição de leitura com datas variadas, que consulta o banco a cada requisição. Duas réplicas do Consolidado atrás de nginx, 30 s por patamar, com o gerador de carga na mesma máquina. Resultados em `tests/carga/resultado/capacidade-<rate>.json`, no commit `752230d`.
+Medição de leitura com datas variadas: 365 datas de 2026 sorteadas ao acaso, o que reduz o acerto do cache de 5 s. A fração das requisições que chega ao banco não foi medida. Duas réplicas do Consolidado atrás de nginx, 30 s por patamar, com o gerador de carga na mesma máquina. Resultados em `tests/carga/resultado/capacidade-<rate>.json`, no commit `752230d`.
 
 | req/s | requisições | falha | p95 | tipo de falha |
 | --- | --- | --- | --- | --- |
@@ -276,6 +276,8 @@ Medição de leitura com datas variadas, que consulta o banco a cada requisiçã
 | 300 | 9001 | 0,00% | 3,17 ms | - |
 | 400 | 11819 | 2,35% | 458,43 ms | 429 |
 | 600 | 17789 | 34,39% | 669,06 ms | 429 |
+
+Acima de 300 req/s, o gerador de carga local descartou iterações: 182 em 400 req/s e 212 em 600 req/s (15 já em 100 req/s). A taxa real ficou em 389 e 593 req/s, abaixo do alvo nominal. Por isso a falha de 400 e 600 req/s mede o que o gerador conseguiu enviar, não a taxa pedida.
 
 As falhas em 400 e 600 req/s são todas 429: os checks `status 429` dos arquivos batem com o número de falhas, e não há 5xx nem resposta vazia.
 
@@ -287,7 +289,7 @@ Quando escalar:
 
 1. Horizontal: mais réplicas, com `docker compose up -d --scale consolidado-api=N`. O teto sobe com o número de réplicas, na ordem de 200 req/s por réplica, porque o cache e o limitador são locais a cada instância.
 2. Ajustar o limite do limitador só com medição de CPU e do pool de conexões do Postgres.
-3. Vertical, se o Postgres do Consolidado virar o gargalo. A leitura é por chave primária; com datas variadas, cada requisição consulta o banco, como medido acima.
+3. Vertical, se o Postgres do Consolidado virar o gargalo. A leitura é por chave primária. A fração de requisições que chega ao banco com datas variadas não foi medida.
 
 Para reproduzir um patamar:
 

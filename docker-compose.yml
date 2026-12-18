@@ -46,6 +46,7 @@ services:
     environment:
       ConnectionStrings__Lancamentos: Host=db-lancamentos;Port=5432;Database=lancamentos;Username=postgres;Password=postgres
       ConnectionStrings__RabbitMq: amqp://guest:guest@rabbitmq:5672
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4317
     ports:
       - "8081:8080"
     depends_on:
@@ -63,13 +64,41 @@ services:
     environment:
       ConnectionStrings__Consolidado: Host=db-consolidado;Port=5432;Database=consolidado;Username=postgres;Password=postgres
       ConnectionStrings__RabbitMq: amqp://guest:guest@rabbitmq:5672
-    ports:
-      - "8082:8080"
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4317
+    deploy:
+      replicas: 2
     depends_on:
       db-consolidado:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+    restart: unless-stopped
+
+  consolidado-gateway:
+    image: nginx:1.29-alpine
+    volumes:
+      - ./infra/nginx/consolidado.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "8082:8080"
+    depends_on:
+      - consolidado-api
+    restart: unless-stopped
+
+  jaeger:
+    image: jaegertracing/jaeger:2.13.0
+    ports:
+      - "16686:16686"
+    restart: unless-stopped
+
+  painel:
+    build:
+      context: .
+      dockerfile: infra/painel.Dockerfile
+    ports:
+      - "8080:8080"
+    depends_on:
+      - lancamentos-api
+      - consolidado-api
     restart: unless-stopped
 
   k6:
@@ -78,7 +107,7 @@ services:
     volumes:
       - ./tests/carga:/scripts
     environment:
-      BASE_URL: http://consolidado-api:8080
+      BASE_URL: http://consolidado-gateway:8080
     command: run --summary-export=/scripts/resultado/resumo.json /scripts/saldo-50rps.js
     depends_on:
-      - consolidado-api
+      - consolidado-gateway

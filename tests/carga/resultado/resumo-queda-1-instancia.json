@@ -1,0 +1,158 @@
+{
+    "metrics": {
+        "http_reqs": {
+            "count": 2969,
+            "rate": 49.48658031034844
+        },
+        "iteration_duration": {
+            "avg": 106.32672410980155,
+            "min": 0.626045,
+            "med": 2.771448,
+            "max": 1003.764033,
+            "p(90)": 708.7196816000055,
+            "p(95)": 1001.377689
+        },
+        "vus": {
+            "value": 0,
+            "min": 0,
+            "max": 49
+        },
+        "http_req_sending": {
+            "p(95)": 0.084066,
+            "avg": 0.058630803300774734,
+            "min": 0.01494,
+            "med": 0.055448,
+            "max": 0.584474,
+            "p(90)": 0.075209
+        },
+        "http_req_waiting": {
+            "p(90)": 707.9673646000057,
+            "p(95)": 1000.7834562,
+            "avg": 105.74291938598843,
+            "min": 0.297828,
+            "med": 2.269938,
+            "max": 1002.443982
+        },
+        "checks": {
+            "passes": 2969,
+            "fails": 8907,
+            "value": 0.25
+        },
+        "vus_max": {
+            "value": 51,
+            "min": 20,
+            "max": 51
+        },
+        "data_received": {
+            "rate": 13184.865102289668,
+            "count": 791040
+        },
+        "dropped_iterations": {
+            "count": 31,
+            "rate": 0.5167005690875047
+        },
+        "iterations": {
+            "count": 2969,
+            "rate": 49.48658031034844
+        },
+        "data_sent": {
+            "count": 287993,
+            "rate": 4800.198290103798
+        },
+        "http_req_duration": {
+            "min": 0.401536,
+            "med": 2.463405,
+            "max": 1002.621771,
+            "p(90)": 708.2440708000056,
+            "p(95)": 1000.9967184,
+            "avg": 105.96772409969672,
+            "thresholds": {
+                "p(95)<500": true
+            }
+        },
+        "http_req_connecting": {
+            "p(95)": 0,
+            "avg": 0.0062477389693499485,
+            "min": 0,
+            "med": 0,
+            "max": 0.689122,
+            "p(90)": 0
+        },
+        "http_req_tls_handshaking": {
+            "med": 0,
+            "max": 0,
+            "p(90)": 0,
+            "p(95)": 0,
+            "avg": 0,
+            "min": 0
+        },
+        "http_req_failed": {
+            "passes": 700,
+            "fails": 2269,
+            "thresholds": {
+                "rate<0.05": true
+            },
+            "value": 0.23576961940047153
+        },
+        "http_req_receiving": {
+            "avg": 0.16617391040754428,
+            "min": 0.033445,
+            "med": 0.135725,
+            "max": 9.815876,
+            "p(90)": 0.20794420000000002,
+            "p(95)": 0.243159
+        },
+        "http_req_duration{expected_response:true}": {
+            "min": 0.894831,
+            "med": 2.499687,
+            "max": 965.457816,
+            "p(90)": 3.8647186000000002,
+            "p(95)": 4.406436799999999,
+            "avg": 13.234563399735567
+        },
+        "http_req_blocked": {
+            "p(95)": 0.014844999999999999,
+            "avg": 0.018818225328393418,
+            "min": 0.005771,
+            "med": 0.008427,
+            "max": 2.281135,
+            "p(90)": 0.012354
+        }
+    },
+    "root_group": {
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {},
+        "checks": {
+            "status 200": {
+                "name": "status 200",
+                "path": "::status 200",
+                "id": "fad9fa412b86fcb03bee97c80dcd61f1",
+                "passes": 2269,
+                "fails": 700
+            },
+            "status 429": {
+                "path": "::status 429",
+                "id": "f52c8f7577e028426c42f361bec32979",
+                "passes": 0,
+                "fails": 2969,
+                "name": "status 429"
+            },
+            "status 5xx": {
+                "name": "status 5xx",
+                "path": "::status 5xx",
+                "id": "cd135fecdc2bc13246c4a0149220fdec",
+                "passes": 700,
+                "fails": 2269
+            },
+            "sem resposta": {
+                "path": "::sem resposta",
+                "id": "da056e7e28be504f8f257d28802925b9",
+                "passes": 0,
+                "fails": 2969,
+                "name": "sem resposta"
+            }
+        },
+        "name": ""
+    }
+}

@@ -18,7 +18,8 @@ public sealed record StatusAutoscaler(
     private const int SegundosDeTolerancia = 15;
 
     public bool CargaAlta =>
-        RequisicoesPorSegundo > RpsPorReplica * Replicas || MensagensNaFila > FilaLimite;
+        (RpsPorReplica > 0 && RequisicoesPorSegundo > RpsPorReplica * Replicas) ||
+        (FilaLimite > 0 && MensagensNaFila > FilaLimite);
 
     public IEnumerable<EventoAutoscaler> EventosRecentes =>
         (Eventos ?? []).OrderByDescending(evento => evento.Em).Take(EventosExibidos);

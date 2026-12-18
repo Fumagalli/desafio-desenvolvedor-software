@@ -40,6 +40,14 @@ public class AutoscalerApiTests
         Assert.Equal(esperado, status.CargaAlta);
     }
 
+    [Fact]
+    public void Sem_os_limites_informados_nao_ha_alerta_de_carga()
+    {
+        var status = new StatusAutoscaler(1, 1, 4, 0, 0, 500, 500, null, default, null);
+
+        Assert.False(status.CargaAlta);
+    }
+
     [Theory]
     [InlineData(15, null)]
     [InlineData(16, 16)]

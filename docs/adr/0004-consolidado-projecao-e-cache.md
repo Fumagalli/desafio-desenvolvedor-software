@@ -49,5 +49,5 @@ Leitura:
   - Leitura de uma data, com OutputCache de 5 s: 0,00% de falha, p95 de 1,17 ms. Resumo em `tests/carga/resultado/resumo.json`.
   - Leitura com datas variadas, que consulta o banco: 0,00% de falha, p95 de 3,61 ms. Resumo em `tests/carga/resultado/resumo-datas-variadas.json`.
   - Ingestão a 50 eventos por segundo: não medida. O item segue `em andamento` na checklist até haver resultado registrado.
-- Teste A/B de disponibilidade com uma instância: a primeira execução de leitura deu 9,77% de falha e coincidiu com a recriação do contêiner. Reproduzido de propósito, reiniciando a instância durante o teste, deu 7,36% de falha, todas sem resposta, sem 429 nem 5xx. Com uma instância, um reinício de cerca de 4 segundos estoura o limite de 5%. Próximo passo em andamento: duas réplicas atrás de nginx, ainda sem resultado.
+- Teste A/B de disponibilidade com uma instância: uma execução coincidiu com a recriação do contêiner e teve falhas sem resposta. A reprodução de propósito também teve falhas sem resposta, sem 429 nem 5xx. O resultado não está versionado, por isso nenhum percentual é citado. Com uma instância, um reinício pode estourar o limite de 5%. Réplicas atrás de nginx: sem resultado versionado no momento.
 - Reconstrução da projeção a partir do histórico de eventos não é implementada nesta entrega. Entra como melhoria futura no README.

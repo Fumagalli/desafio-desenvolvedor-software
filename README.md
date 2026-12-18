@@ -27,7 +27,7 @@ Decisões técnicas e seus motivos estão em [docs/adr/](docs/adr/). Os requisit
 **Não medido ainda**
 
 - Ingestão a 50 eventos por segundo. O requisito de perda zero nessa parte não tem medição.
-- Disponibilidade com reinício de instância. Com uma instância, um reinício de cerca de 4 segundos estoura o limite de 5% (ver seção RNF2). Duas réplicas atrás de nginx estão em teste, sem resultado.
+- Disponibilidade com reinício de instância. Com uma instância, um reinício pode estourar o limite de 5% (ver seção RNF2). Réplicas atrás de nginx: sem resultado versionado no momento.
 
 **Melhorias futuras** (não fazem parte da entrega): ver a seção própria no fim deste documento.
 
@@ -216,7 +216,7 @@ Resultados medidos em 18/12 com a stack estável (commit `9e9c8ec`), a 50 req/s 
 
 Os dois cenários ficam abaixo dos limiares do script (`http_req_failed < 0,05` e p95 abaixo de 500 ms). O cenário de uma data exercita o caminho com cache, que faz parte do desenho. O de datas variadas exercita a consulta ao banco.
 
-Teste de disponibilidade (A/B). A primeira execução de leitura deu 9,77% de falha e coincidiu com a recriação do contêiner. Reproduzido de propósito, reiniciando a instância durante o teste, deu 7,36% de falha, todas sem resposta, sem nenhum 429 nem 5xx. Conclusão: com uma instância, um reinício de cerca de 4 segundos estoura o limite de 5%. Duas réplicas atrás de nginx estão em teste, sem resultado.
+Teste de disponibilidade (A/B). Uma execução de leitura coincidiu com a recriação do contêiner e teve falhas sem resposta. Reproduzido de propósito, reiniciando a instância durante o teste, também houve falhas sem resposta, sem nenhum 429 nem 5xx. O resultado desse teste ainda não está versionado no repositório, por isso nenhum percentual é citado aqui. Com uma instância, um reinício pode estourar o limite de 5%.
 
 A ingestão a 50 eventos por segundo não foi medida.
 

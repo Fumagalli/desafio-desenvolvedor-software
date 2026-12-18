@@ -300,6 +300,37 @@ docker compose --profile carga run --rm --no-deps -e DATAS_VARIADAS=1 -e RATE=40
 
 Ressalva: a medição foi feita numa máquina de desenvolvimento, com o gerador de carga no mesmo host. Produção pede medição no ambiente-alvo.
 
+## Volume de referência (estimativa)
+
+Os números desta seção são premissas, não medição. A categoria de loja, com mais de 30 checkouts, vem de uma referência de mercado (https://supervarejo.com.br/varejo/vizinhanca-supermercado-hipermercado-ou-atacarejo-o-que-define-cada-formato-do-varejo-alimentar), que não foi verificada nesta entrega.
+
+Premissas de uma loja: 40 caixas, 18 horas de operação, uma venda a cada 2 a 3 minutos por caixa.
+
+- Média: cerca de 0,3 lançamento por segundo, de 14 mil a 22 mil por dia, com valor de referência de cerca de 20 mil.
+- Pico: cerca de 1 lançamento por segundo. Esse valor é premissa, não derivado das médias acima.
+
+Projeção de rede: 300 lojas no pico somam cerca de 300 lançamentos por segundo centralizados. Isso fica fora do escopo desta entrega, pela [ADR 0007](docs/adr/0007-um-lojista-por-instancia.md) (um lojista por instância). A evolução natural é particionar por loja.
+
+Cada lançamento é uma linha na tabela `lancamentos`. A tabela `saldo_diario` guarda só o agregado: uma linha por dia, com a data como chave.
+
+## Evolução: autoscaling (plano, não medido)
+
+O compose não faz autoscaling. O plano:
+
+- Escrita: KEDA escala os consumidores pelo tamanho da fila. A fila segura o pico enquanto a nova réplica sobe. O tempo de religar uma instância ficou estimado em cerca de 14 s pela medição de queda (hipótese, ver seção RNF2).
+- Leitura: HPA por CPU ou por requisições por segundo, com cache e resposta 429 segurando o excedente.
+- Scale-down: janela de estabilização, para não derrubar réplicas em oscilação.
+
+## Plano de escala do banco (plano, não medido)
+
+O limite do banco não foi medido: gerador de carga e banco na mesma máquina mediriam a máquina, não o banco. O plano, em ordem:
+
+- PgBouncer para o pool de conexões.
+- Réplica de leitura do Postgres.
+- Escala vertical.
+- Upsert em lote no consumidor.
+- Particionamento ou sharding por loja. Isso também elimina a linha quente do dia: a linha de `saldo_diario` que todas as escritas do dia atualizam.
+
 ## Decisões
 
 As decisões técnicas, com contexto, alternativas descartadas e consequências, estão em [docs/adr/](docs/adr/):

@@ -317,7 +317,7 @@ O saldo conferido é a soma dos lançamentos aceitos, recalculada a partir dos c
 
 O cenário de pico representa a estimativa de um hipermercado, e não a taxa máxima. O p95 de POST do pico é mais alto que nos demais, por haver poucas requisições e conexões frias; essa explicação é hipótese não verificada. Ainda assim, o pico ficou abaixo do limiar de 500 ms do script.
 
-Leitura: com 100 caixas, a taxa de 48 lançamentos por segundo fica um pouco abaixo dos 50 por segundo da meta de ingestão, sem falha e sem perda, e cerca de 48 vezes acima do pico estimado de um hipermercado (cerca de 1 por segundo).
+Ingestão: com 100 caixas, 48 lançamentos por segundo, com 0% de falha no POST, p95 de 24,5 ms e saldo fechando ao centavo. A meta de 50 por segundo do enunciado é do sistema de consolidação; esta medição é da ingestão. Segundo o relato do coordenador, o consumidor processou tudo sem fila acumulada; esse registro não está versionado. A taxa equivale a cerca de 48 vezes o pico estimado de um hipermercado (cerca de 1 por segundo).
 
 A medição de 5 caixas da rodada anterior à correção do outbox não entra nesta tabela.
 
@@ -333,14 +333,6 @@ Premissas de uma loja: 40 caixas, 18 horas de operação, uma venda a cada 2 a 3
 Projeção de rede: 300 lojas no pico somam cerca de 300 lançamentos por segundo centralizados. Isso fica fora do escopo desta entrega, pela [ADR 0007](docs/adr/0007-um-lojista-por-instancia.md) (um lojista por instância). A evolução natural é particionar por loja.
 
 Cada lançamento é uma linha na tabela `lancamentos`. A tabela `saldo_diario` guarda só o agregado: uma linha por dia, com a data como chave.
-
-## Evolução: autoscaling (plano, não medido)
-
-O compose não faz autoscaling. O plano:
-
-- Escrita: KEDA escala os consumidores pelo tamanho da fila. A fila segura o pico enquanto a nova réplica sobe. O tempo de religar uma instância ficou estimado em cerca de 14 s pela medição de queda (hipótese, ver seção RNF2).
-- Leitura: HPA por CPU ou por requisições por segundo, com cache e resposta 429 segurando o excedente.
-- Scale-down: janela de estabilização, para não derrubar réplicas em oscilação.
 
 ## Plano de escala do banco (plano, não medido)
 

@@ -22,4 +22,5 @@ Branch: `feat/fluxo-de-caixa`
 - Os valores do saldo consolidado lidos da API: foram informados pelo coordenador, e a conferência feita aqui é sobre a soma dos contadores.
 - O tempo para o saldo fechar (0 a 1 s): registro do script, não versionado.
 - A causa do p95 mais alto no pico: hipótese, com poucas requisições e conexões frias.
-- A meta de ingestão de 50 por segundo não foi atingida exatamente: o cenário de 100 caixas ficou em 48 por segundo.
+- Fila acumulada no consumidor: o script não registra a profundidade da fila. A afirmação de que o consumidor processou tudo sem fila acumulada é relato do coordenador, sem registro versionado.
+- A meta de 50 por segundo do enunciado é do sistema de consolidação. A medição de 100 caixas é de ingestão, com 48 lançamentos por segundo.

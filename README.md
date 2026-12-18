@@ -145,6 +145,7 @@ Validação feita em 18/12, em máquina do zero, a partir de um `git clone` limp
    - Débito: 201. Valor negativo: 400.
    - Saldo de 2027-05-20: créditos 200.00, débitos 50.25, saldo 149.75, igual pela API e pelo painel.
    - `GET /admin/reconciliacao/2027-05-20` sem chave: 401. Com `X-Api-Key: chave-local-desafio`: `situacao` `ok`, com 200.00, 50.25 e 149.75 nos dois lados.
+   - As datas 2027-05-20 desta medição são anteriores à janela de datas do commit `d0e712a`, que aceita datas de 365 dias atrás a 1 dia à frente, em UTC. Com o código atual, um `POST /lancamentos` com 2027-05-20 responde 400, então o roteiro acima não se repete com essa data.
    - `POST /admin/dlq/reprocessar` sem chave: 401.
    - `/health/live` e `/health/ready` respondem 200 nas duas APIs. `/metrics` responde 200. Swagger responde 200 nas duas APIs. O painel responde 200.
 4. Testes: `dotnet test FluxoCaixa.slnx` na raiz de um git clone limpo do commit `967003a`, com o Docker ativo (Testcontainers e E2E). Resultado verificado pela revisão: 81 de 81 aprovados, saída 0. Por projeto: Lancamentos.Domain.Tests 14, Lancamentos.Application.Tests 2, Consolidado.Tests 5, Painel.Tests 19, Lancamentos.IntegrationTests 13, Consolidado.IntegrationTests 26 e E2E 2.

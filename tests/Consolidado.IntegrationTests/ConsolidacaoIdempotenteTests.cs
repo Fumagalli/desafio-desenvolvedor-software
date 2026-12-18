@@ -1,4 +1,6 @@
 using Consolidado.Application;
+using CsCheck;
+using Microsoft.EntityFrameworkCore;
 using FluxoCaixa.Contracts;
 using Consolidado.Infrastructure;
 using Microsoft.Extensions.Configuration;
@@ -71,6 +73,43 @@ public sealed class ConsolidacaoIdempotenteTests : IAsyncLifetime
         await Task.WhenAll(eventos.Select(AplicarAsync));
 
         Assert.Equal(70m, await SaldoAsync(data));
+    }
+
+    [Fact]
+    public async Task Saldo_de_qualquer_sequencia_e_creditos_menos_debitos_contando_cada_id_uma_vez()
+    {
+        var primeiroDia = new DateOnly(2026, 1, 1);
+        var movimento = Gen.Select(Gen.Int[0, 7], Gen.Int[0, 2], Gen.Bool, Gen.Int[1, 100_000_000]);
+
+        await movimento.List[1, 12].SampleAsync(async sequencia =>
+        {
+            await LimparAsync();
+            var ids = Enumerable.Range(0, 8).Select(_ => Guid.CreateVersion7()).ToArray();
+            var eventos = sequencia.Select(m =>
+            {
+                var (id, dia, credito, centavos) = m;
+                var tipo = credito ? TipoLancamento.Credito : TipoLancamento.Debito;
+                return Evento(primeiroDia.AddDays(dia), tipo, centavos / 100m) with { LancamentoId = ids[id] };
+            }).ToList();
+            var unicos = eventos.DistinctBy(e => e.LancamentoId).ToList();
+
+            var aplicados = 0;
+            foreach (var evento in eventos.Concat(eventos))
+                aplicados += await AplicarAsync(evento) ? 1 : 0;
+
+            Assert.Equal(unicos.Count, aplicados);
+            foreach (var dia in unicos.GroupBy(e => e.Data))
+                Assert.Equal(
+                    dia.Sum(e => e.Tipo == TipoLancamento.Credito ? e.Valor : -e.Valor),
+                    await SaldoAsync(dia.Key));
+        }, iter: 50, threads: 1);
+    }
+
+    private async Task LimparAsync()
+    {
+        await using var escopo = _services.CreateAsyncScope();
+        var contexto = escopo.ServiceProvider.GetRequiredService<ConsolidadoDbContext>();
+        await contexto.Database.ExecuteSqlRawAsync("TRUNCATE saldo_diario, mensagens_processadas");
     }
 
     private static LancamentoRegistrado Evento(DateOnly data, TipoLancamento tipo, decimal valor) =>

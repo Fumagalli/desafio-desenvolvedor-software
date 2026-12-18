@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Consolidado.Application\Consolidado.Application.csproj" />
+    <ProjectReference Include="..\..\src\Consolidado.Domain\Consolidado.Domain.csproj" />
   </ItemGroup>
 
 </Project>

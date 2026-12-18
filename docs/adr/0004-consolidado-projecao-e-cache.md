@@ -7,7 +7,7 @@ Status: Aceita, revisável com dado novo.
 O enunciado diz que o sistema de consolidação "chega a processar 50 chamadas por segundo, tolerando uma perda máxima de 5% dessas requisições" no pico (RNF2). O texto não separa leitura de ingestão. Esta ADR trata as duas partes com critérios distintos:
 
 - Leitura: as requisições HTTP de consulta do saldo diário são o caminho em que a tolerância de 5% se aplica. A meta é taxa de falha abaixo de 5% a 50 req/s, medida com k6 com limiar `http_req_failed < 0.05`.
-- Ingestão: os eventos de lançamento chegam ao Consolidado por fila. Aqui a meta é perda zero de evento a partir da primeira subida do Consolidado, porque um evento perdido deixa o saldo errado. A limitação antes dessa subida está descrita nas Consequências.
+- Ingestão: os eventos de lançamento chegam ao Consolidado por fila. Aqui a meta é perda zero de evento, porque um evento perdido deixa o saldo errado.
 
 Recalcular o saldo a cada consulta, somando os lançamentos do dia, faz o custo crescer com o volume e coloca o banco de lançamentos no caminho de leitura.
 
@@ -15,7 +15,7 @@ Recalcular o saldo a cada consulta, somando os lançamentos do dia, faz o custo 
 
 Ingestão:
 
-- Os eventos de lançamento chegam por fila, com entrega pelo menos uma vez, retry e fila de mensagens mortas (DLQ) para mensagens que falham repetidamente. Nenhuma mensagem é descartada em silêncio após a fila existir.
+- Os eventos de lançamento chegam por fila, com entrega pelo menos uma vez, retry e fila de mensagens mortas (DLQ) para mensagens que falham repetidamente. Nenhuma mensagem é descartada em silêncio. A fila do consumidor é declarada pelo publicador, com `DeployPublishTopology` e `BindQueue`, de modo que os eventos ficam retidos mesmo antes da subida do Consolidado. O teste de integração `Evento_fica_retido_na_fila_mesmo_sem_consolidado` comprova.
 - O consumidor do MassTransit processa mensagens com prefetch e concorrência configurados por medição.
 - Cada atualização da projeção é um upsert atômico do saldo do dia, feito na mesma transação do registro de idempotência descrito na [ADR 0008](0008-idempotencia-do-consumidor.md).
 
@@ -44,7 +44,7 @@ Leitura:
 
 - O saldo consolidado é eventual. O OutputCache pode servir um valor levemente defasado até a expiração.
 - O OutputCache é local a cada instância. Com mais de uma instância, a consistência entre elas depende do TTL de 5 segundos, até a adoção de cache distribuído.
-- Limitação conhecida: a fila de consumo só existe depois da primeira subida do Consolidado. Eventos publicados antes dessa subida podem se perder. Por isso a perda zero vale a partir da primeira subida, e a stack deve subir junta, como o compose já faz.
+- A fila é declarada pelo publicador, por isso a perda zero não depende da ordem de subida dos serviços. O teste de integração `Evento_fica_retido_na_fila_mesmo_sem_consolidado` comprova.
 - Medição de RNF2:
   - Leitura, cenário de uma data com OutputCache de 5 s, 50 req/s por 60 s: 5 falhas em 3001 requisições (0,17%), p95 de 1,28 ms. Limiares do script atendidos. Resumo em `tests/carga/resultado/resumo.json`. Esse cenário exercita o caminho com cache, que faz parte do desenho.
   - Leitura com datas variadas: em andamento.

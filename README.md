@@ -14,7 +14,7 @@ Decisões técnicas e seus motivos estão em [docs/adr/](docs/adr/). Os requisit
 
 **Verificado**
 
-- Testes unitários e de integração dos dois serviços: aprovados em 18/12 com `dotnet test` em cada projeto de teste.
+- Testes unitários e de integração dos dois serviços: aprovados em 18/12 com `dotnet test FluxoCaixa.slnx`. Inclui o teste de publicação sem consumidor, em que o evento fica retido na fila.
 - Configuração do Docker Compose válida: `docker compose config` sem erros.
 - Fluxo ponta a ponta, executado em 18/12 às 11h15:
   - `POST /lancamentos` com crédito e débito respondeu `201 Created`.
@@ -22,10 +22,6 @@ Decisões técnicas e seus motivos estão em [docs/adr/](docs/adr/). Os requisit
   - Valor negativo respondeu `400` com ProblemDetails. Dia sem lançamento respondeu `200` com saldo zero.
 - RNF1, executado em 18/12: com o `consolidado-api` parado, os `POST` responderam `201`. Ao subir o Consolidado, o saldo convergiu.
 - RNF2 na leitura, medido em 18/12: 3001 requisições a 50 req/s por 60 s, com 5 falhas (0,17%) e p95 de 1,28 ms. Resumo em `tests/carga/resultado/resumo.json`.
-
-**Limitação conhecida**
-
-- Eventos publicados antes da primeira subida do Consolidado podem se perder, porque a fila de consumo só existe depois que o consumidor sobe. A perda zero de evento vale a partir dessa subida. A stack deve subir junta, com `docker compose up -d --build`, como o compose já faz.
 
 **Não medido ainda**
 
@@ -74,7 +70,7 @@ flowchart LR
     F --> G[("Upsert do saldo do dia<br/>+ mensagem processada")]
 ```
 
-Se o Consolidado estiver fora do ar depois da primeira subida, as mensagens permanecem na fila e o registro de lançamentos continua disponível. A descrição completa está na [ADR 0003](docs/adr/0003-rabbitmq-masstransit-outbox.md).
+Se o Consolidado estiver fora do ar, as mensagens permanecem na fila e o registro de lançamentos continua disponível. A descrição completa está na [ADR 0003](docs/adr/0003-rabbitmq-masstransit-outbox.md).
 
 ## Pré-requisitos
 
@@ -105,6 +101,8 @@ Rodar a suíte de testes, na raiz do repositório:
 ```bash
 dotnet test FluxoCaixa.slnx
 ```
+
+Requer Docker em execução: os testes de integração sobem PostgreSQL e RabbitMQ via Testcontainers.
 
 Rodar o teste de carga, com a API do Consolidado no ar. O resultado vai para `tests/carga/resultado/resumo.json`:
 
@@ -182,7 +180,7 @@ Resposta executada em 18/12:
 
 **Operação mesmo com falha do consolidado (RNF1).** O registro de lançamentos grava no próprio banco e publica o evento pelo outbox. Não há chamada síncrona ao Consolidado no caminho de escrita. Detalhes na [ADR 0002](docs/adr/0002-dois-servicos-banco-por-servico.md) e na [ADR 0003](docs/adr/0003-rabbitmq-masstransit-outbox.md).
 
-Executado em 18/12: com o `consolidado-api` parado, os `POST` responderam `201`, e ao subir o saldo convergiu. A limitação antes da primeira subida do Consolidado vale aqui também. Roteiro para repetir:
+Executado em 18/12: com o `consolidado-api` parado, os `POST` responderam `201`, e ao subir o saldo convergiu. Roteiro para repetir:
 
 ```bash
 docker compose up -d --build
@@ -193,7 +191,7 @@ docker compose start consolidado-api
 curl -i http://localhost:8082/saldos/2026-12-17
 ```
 
-**Volume de 50 por segundo com perda máxima de 5% (RNF2).** Os 5% de tolerância valem só para requisições HTTP de leitura do saldo a 50 req/s. Eventos de ingestão têm perda zero a partir da primeira subida do Consolidado, com fila, retry e fila de mensagens mortas (DLQ). O saldo é lido de uma projeção pré-calculada, com OutputCache de 5 segundos e limitador de 200 req/s com fila. O 429 do limitador é contabilizado como perda acima da capacidade. A ingestão é idempotente por `INSERT ... ON CONFLICT (lancamento_id) DO NOTHING` (ADR 0008). Detalhes na [ADR 0004](docs/adr/0004-consolidado-projecao-e-cache.md).
+**Volume de 50 por segundo com perda máxima de 5% (RNF2).** Os 5% de tolerância valem só para requisições HTTP de leitura do saldo a 50 req/s. Eventos de ingestão têm perda zero, com fila, retry e fila de mensagens mortas (DLQ). O saldo é lido de uma projeção pré-calculada, com OutputCache de 5 segundos e limitador de 200 req/s com fila. O 429 do limitador é contabilizado como perda acima da capacidade. A ingestão é idempotente por `INSERT ... ON CONFLICT (lancamento_id) DO NOTHING` (ADR 0008). Detalhes na [ADR 0004](docs/adr/0004-consolidado-projecao-e-cache.md).
 
 O script `tests/carga/saldo-50rps.js` aplica os limiares `http_req_failed < 0.05` e `p(95) < 500 ms` a 50 req/s durante 60 segundos, consultando uma data.
 
@@ -226,7 +224,6 @@ As decisões técnicas, com contexto, alternativas descartadas e consequências,
 
 Estes itens não fazem parte da entrega atual.
 
-- Eliminar a limitação de eventos publicados antes da primeira subida do Consolidado, declarando a fila pelo publicador.
 - Medir a ingestão a 50 eventos por segundo e a leitura com datas variadas.
 - Reconstrução da projeção do Consolidado a partir do histórico de eventos.
 - Cache distribuído, caso o Consolidado rode em mais de uma instância.

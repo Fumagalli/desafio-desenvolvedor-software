@@ -63,8 +63,8 @@ Evidências de execução ponta a ponta foram medidas em 18/12 às 11h15, salvo 
 
 | requisito | como atendemos | evidência | status |
 | --- | --- | --- | --- |
-| "A aplicação de gestão de lançamentos precisa continuar operante mesmo em caso de falha no sistema de consolidação diária" | Lançamentos grava no próprio banco e publica pelo outbox, sem chamada síncrona ao Consolidado. Limitação: eventos publicados antes da primeira subida do Consolidado podem se perder | execução de 18/12 (POST 201 com Consolidado parado; saldo convergiu ao subir); docs/adr/0003; README, Limitação conhecida | atendido |
-| "o sistema de consolidação chega a processar 50 chamadas por segundo, tolerando uma perda máxima de 5% dessas requisições" | Leitura: 5 falhas em 3001 requisições a 50 req/s (0,17%), com OutputCache de 5 s e limitador de 200 req/s. Ingestão a 50 eventos por segundo: perda zero a partir da primeira subida, ainda não medida | `tests/carga/resultado/resumo.json`; README, seção RNF2; docs/adr/0004 | em andamento |
+| "A aplicação de gestão de lançamentos precisa continuar operante mesmo em caso de falha no sistema de consolidação diária" | Lançamentos grava no próprio banco e publica pelo outbox, sem chamada síncrona ao Consolidado. A fila é declarada pelo publicador, e os eventos ficam retidos sem o Consolidado | execução de 18/12 (POST 201 com Consolidado parado; saldo convergiu ao subir); docs/adr/0003; teste Evento_fica_retido_na_fila_mesmo_sem_consolidado | atendido |
+| "o sistema de consolidação chega a processar 50 chamadas por segundo, tolerando uma perda máxima de 5% dessas requisições" | Leitura: 5 falhas em 3001 requisições a 50 req/s (0,17%), com OutputCache de 5 s e limitador de 200 req/s. Ingestão a 50 eventos por segundo: perda zero com fila declarada pelo publicador, ainda não medida | `tests/carga/resultado/resumo.json`; README, seção RNF2; docs/adr/0004 | em andamento |
 
 ## Observações
 
@@ -72,4 +72,4 @@ Evidências de execução ponta a ponta foram medidas em 18/12 às 11h15, salvo 
 | --- | --- | --- | --- |
 | "considere todos os requisitos técnicos listados, porém sem se limitar estritamente a eles" | Esta checklist cobre todos os itens do enunciado, inclusive os opcionais | docs/checklist.md | atendido |
 | "evidenciar sua capacidade de organização de código e seu discernimento nas tomadas de decisão" | ADRs com alternativas descartadas e consequências de cada decisão | docs/adr/ | atendido |
-| "relatar no Readme possíveis melhorias futuras no sistema ou funcionalidades que você desejaria ter construído" | Seção de melhorias futuras no README, com a limitação de fila e as medições pendentes | README.md, seção Melhorias futuras | atendido |
+| "relatar no Readme possíveis melhorias futuras no sistema ou funcionalidades que você desejaria ter construído" | Seção de melhorias futuras no README, com as medições pendentes | README.md, seção Melhorias futuras | atendido |

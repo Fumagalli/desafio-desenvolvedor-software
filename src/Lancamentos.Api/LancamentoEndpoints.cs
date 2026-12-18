@@ -20,6 +20,7 @@ internal static class LancamentoEndpoints
 {
     public const string PoliticaDeRegistro = "registro";
     private const int TamanhoMaximoPagina = 200;
+    private const string CabecalhoTotal = "X-Total-Count";
 
     public static void MapLancamentos(this IEndpointRouteBuilder app)
     {
@@ -85,15 +86,58 @@ internal static class LancamentoEndpoints
             .Produces<LancamentoResponse>()
             .Produces(StatusCodes.Status404NotFound);
 
-        grupo.MapGet("/", async (DateOnly data, ILancamentoRepository repositorio, CancellationToken cancellationToken, int pagina = 1, int tamanho = 50) =>
+        grupo.MapGet("/", async (DateOnly data, HttpResponse resposta, ILancamentoRepository repositorio, CancellationToken cancellationToken, int pagina = 1, int tamanho = 50) =>
         {
-            var lancamentos = await repositorio.ListarPorDataAsync(
-                data, Math.Max(pagina, 1), Math.Clamp(tamanho, 1, TamanhoMaximoPagina), cancellationToken);
+            pagina = Math.Max(pagina, 1);
+            tamanho = Math.Clamp(tamanho, 1, TamanhoMaximoPagina);
+            var total = await repositorio.ContarPorDataAsync(data, cancellationToken);
+            var lancamentos = await repositorio.ListarPorDataAsync(data, pagina, tamanho, cancellationToken);
+            DescreverPaginacao(resposta, data, pagina, tamanho, total);
             return Results.Ok(lancamentos.Select(LancamentoResponse.De));
         })
             .WithSummary("Lista os lançamentos de uma data")
             .WithDescription("Paginado: pagina começa em 1 e tamanho vai até 200. Exemplo: ?data=2026-12-18&pagina=1&tamanho=50.")
             .Produces<IEnumerable<LancamentoResponse>>()
-            .ProducesProblem(StatusCodes.Status400BadRequest);
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .AddOpenApiOperationTransformer((operation, _, _) =>
+            {
+                if (operation.Responses?["200"] is OpenApiResponse sucesso)
+                {
+                    sucesso.Headers = new Dictionary<string, IOpenApiHeader>
+                    {
+                        [CabecalhoTotal] = new OpenApiHeader
+                        {
+                            Description = "Quantidade de lançamentos da data, somadas todas as páginas",
+                            Schema = new OpenApiSchema { Type = JsonSchemaType.Integer }
+                        },
+                        ["Link"] = new OpenApiHeader
+                        {
+                            Description = "Páginas vizinhas, rel=\"next\" e rel=\"prev\", como referência relativa (RFC 8288); ausente quando há uma só",
+                            Schema = new OpenApiSchema { Type = JsonSchemaType.String }
+                        }
+                    };
+                }
+
+                return Task.CompletedTask;
+            });
+    }
+
+    private static void DescreverPaginacao(HttpResponse resposta, DateOnly data, int pagina, int tamanho, int total)
+    {
+        string Ligacao(int alvo, string relacao) =>
+            string.Create(CultureInfo.InvariantCulture, $"<?data={data:yyyy-MM-dd}&pagina={alvo}&tamanho={tamanho}>; rel=\"{relacao}\"");
+
+        var ligacoes = new List<string>();
+
+        if ((long)pagina * tamanho < total)
+            ligacoes.Add(Ligacao(pagina + 1, "next"));
+
+        if (pagina > 1)
+            ligacoes.Add(Ligacao(pagina - 1, "prev"));
+
+        resposta.Headers[CabecalhoTotal] = total.ToString(CultureInfo.InvariantCulture);
+
+        if (ligacoes.Count > 0)
+            resposta.Headers.Link = string.Join(", ", ligacoes);
     }
 }

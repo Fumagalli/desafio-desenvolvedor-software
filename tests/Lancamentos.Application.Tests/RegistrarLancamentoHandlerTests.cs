@@ -43,6 +43,9 @@ public class RegistrarLancamentoHandlerTests
         public Task<Lancamento?> ObterPorIdAsync(Guid id, CancellationToken cancellationToken) =>
             Task.FromResult<Lancamento?>(null);
 
+        public Task<int> ContarPorDataAsync(DateOnly data, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
         public Task<IReadOnlyList<Lancamento>> ListarPorDataAsync(DateOnly data, int pagina, int tamanho, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<Lancamento>>([]);
 

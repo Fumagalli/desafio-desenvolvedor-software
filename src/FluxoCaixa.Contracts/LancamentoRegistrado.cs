@@ -8,6 +8,6 @@ public static class Filas
 public sealed record LancamentoRegistrado(
     Guid LancamentoId,
     DateOnly Data,
-    string Tipo,
+    TipoLancamento Tipo,
     decimal Valor,
     DateTimeOffset RegistradoEm);

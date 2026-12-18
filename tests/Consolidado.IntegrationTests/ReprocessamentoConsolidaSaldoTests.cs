@@ -46,7 +46,7 @@ public sealed class ReprocessamentoConsolidaSaldoTests : IAsyncLifetime
         await host.StartAsync();
         var bus = host.Services.GetRequiredService<IBus>();
         var reprocessador = host.Services.GetRequiredService<ReprocessadorFilaDeErro>();
-        var evento = new LancamentoRegistrado(Guid.CreateVersion7(), Data, "Credito", 10m, DateTimeOffset.UtcNow);
+        var evento = new LancamentoRegistrado(Guid.CreateVersion7(), Data, TipoLancamento.Credito, 10m, DateTimeOffset.UtcNow);
 
         await ExecutarSqlAsync(host, "ALTER TABLE saldo_diario RENAME TO saldo_diario_indisponivel");
         await bus.Publish(evento);

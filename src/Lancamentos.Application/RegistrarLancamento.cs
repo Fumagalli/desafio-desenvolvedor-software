@@ -17,7 +17,7 @@ public sealed class RegistrarLancamentoHandler(
 
         repositorio.Adicionar(lancamento);
         await publicador.PublicarAsync(
-            new LancamentoRegistrado(lancamento.Id, lancamento.Data, lancamento.Tipo.ToString(), lancamento.Valor, lancamento.CriadoEm),
+            new LancamentoRegistrado(lancamento.Id, lancamento.Data, lancamento.Tipo, lancamento.Valor, lancamento.CriadoEm),
             cancellationToken);
         await unidadeDeTrabalho.SalvarAsync(cancellationToken);
 

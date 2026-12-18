@@ -18,7 +18,7 @@ public class RegistrarLancamentoHandlerTests
 
         Assert.Equal(["adicionar", "publicar", "salvar"], _fake.Chamadas);
         Assert.Equal(lancamento.Id, _fake.Evento!.LancamentoId);
-        Assert.Equal("Debito", _fake.Evento.Tipo);
+        Assert.Equal(TipoLancamento.Debito, _fake.Evento.Tipo);
         Assert.Equal(5m, _fake.Evento.Valor);
     }
 

@@ -1,3 +1,4 @@
+using FluxoCaixa.Contracts;
 using System.Diagnostics;
 using Lancamentos.Application;
 using Lancamentos.Domain;

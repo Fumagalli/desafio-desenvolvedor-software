@@ -1,3 +1,4 @@
+using FluxoCaixa.Contracts;
 using Lancamentos.Domain;
 
 namespace Lancamentos.Domain.Tests;

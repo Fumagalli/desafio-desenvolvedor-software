@@ -9,9 +9,9 @@ public class AplicarLancamentoHandlerTests
     private readonly FakeRepositorio _repositorio = new();
 
     [Theory]
-    [InlineData("Credito", 10, 0)]
-    [InlineData("Debito", 0, 10)]
-    public async Task Converte_evento_em_movimento(string tipo, int credito, int debito)
+    [InlineData(TipoLancamento.Credito, 10, 0)]
+    [InlineData(TipoLancamento.Debito, 0, 10)]
+    public async Task Converte_evento_em_movimento(TipoLancamento tipo, int credito, int debito)
     {
         await new AplicarLancamentoHandler(_repositorio).ExecutarAsync(Evento(tipo, 10m), CancellationToken.None);
 
@@ -20,9 +20,9 @@ public class AplicarLancamentoHandlerTests
     }
 
     [Theory]
-    [InlineData("Outro", 1)]
-    [InlineData("Credito", 0)]
-    public async Task Evento_invalido_falha_sem_gravar(string tipo, int valor)
+    [InlineData((TipoLancamento)99, 1)]
+    [InlineData(TipoLancamento.Credito, 0)]
+    public async Task Evento_invalido_falha_sem_gravar(TipoLancamento tipo, int valor)
     {
         await Assert.ThrowsAnyAsync<ArgumentException>(() =>
             new AplicarLancamentoHandler(_repositorio).ExecutarAsync(Evento(tipo, valor), CancellationToken.None));
@@ -34,7 +34,7 @@ public class AplicarLancamentoHandlerTests
     public void Saldo_e_creditos_menos_debitos() =>
         Assert.Equal(-5m, new SaldoDiario(new DateOnly(2026, 12, 18), 10m, 15m).Saldo);
 
-    private static LancamentoRegistrado Evento(string tipo, decimal valor) =>
+    private static LancamentoRegistrado Evento(TipoLancamento tipo, decimal valor) =>
         new(Guid.CreateVersion7(), new DateOnly(2026, 12, 18), tipo, valor, DateTimeOffset.UtcNow);
 
     private sealed class FakeRepositorio : ISaldoRepository

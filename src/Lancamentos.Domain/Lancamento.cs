@@ -1,3 +1,4 @@
+using FluxoCaixa.Contracts;
 namespace Lancamentos.Domain;
 
 public sealed class Lancamento

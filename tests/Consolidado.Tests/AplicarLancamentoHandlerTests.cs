@@ -24,7 +24,7 @@ public class AplicarLancamentoHandlerTests
     [InlineData(TipoLancamento.Credito, 0)]
     public async Task Evento_invalido_falha_sem_gravar(TipoLancamento tipo, int valor)
     {
-        await Assert.ThrowsAnyAsync<ArgumentException>(() =>
+        await Assert.ThrowsAsync<DomainException>(() =>
             new AplicarLancamentoHandler(_repositorio).ExecutarAsync(Evento(tipo, valor), CancellationToken.None));
 
         Assert.Null(_repositorio.Movimento);

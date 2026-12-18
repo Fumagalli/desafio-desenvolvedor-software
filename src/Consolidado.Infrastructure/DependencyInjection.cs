@@ -1,4 +1,5 @@
 using Consolidado.Application;
+using Consolidado.Domain;
 using FluxoCaixa.Contracts;
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
@@ -27,7 +28,7 @@ public static class DependencyInjection
                 {
                     endpoint.UseMessageRetry(retry =>
                     {
-                        retry.Ignore<ArgumentException>();
+                        retry.Ignore<DomainException>();
                         retry.Exponential(5, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(2));
                     });
                     endpoint.ConfigureConsumer<LancamentoRegistradoConsumer>(context);

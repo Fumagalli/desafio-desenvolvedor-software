@@ -19,13 +19,13 @@ public sealed record Movimento
     public static Movimento Criar(Guid lancamentoId, DateOnly data, TipoLancamento tipo, decimal valor)
     {
         if (valor <= 0)
-            throw new ArgumentOutOfRangeException(nameof(valor), valor, "Valor deve ser positivo.");
+            throw new DomainException($"Valor deve ser positivo: {valor}.");
 
         return tipo switch
         {
             TipoLancamento.Credito => new Movimento(lancamentoId, data, valor, 0m),
             TipoLancamento.Debito => new Movimento(lancamentoId, data, 0m, valor),
-            _ => throw new ArgumentException($"Tipo de lançamento desconhecido: {tipo}.", nameof(tipo))
+            _ => throw new DomainException($"Tipo de lançamento desconhecido: {tipo}.")
         };
     }
 }

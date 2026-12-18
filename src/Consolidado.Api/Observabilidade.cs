@@ -25,7 +25,8 @@ internal static class Observabilidade
                         !contexto.Request.Path.StartsWithSegments("/health") && !contexto.Request.Path.StartsWithSegments("/metrics"))
                     .AddHttpClientInstrumentation()
                     .AddNpgsql()
-                    .AddSource("MassTransit");
+                    .AddSource("MassTransit")
+                    .AddProcessor(new DescartaSqlSemPai());
 
                 if (enviarTraces)
                     tracing.AddOtlpExporter();
@@ -34,6 +35,7 @@ internal static class Observabilidade
                 .AddAspNetCoreInstrumentation()
                 .AddHttpClientInstrumentation()
                 .AddRuntimeInstrumentation()
+                .AddMeter("MassTransit")
                 .AddPrometheusExporter());
     }
 }

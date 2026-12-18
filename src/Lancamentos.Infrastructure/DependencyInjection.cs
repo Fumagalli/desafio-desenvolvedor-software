@@ -42,6 +42,7 @@ public static class DependencyInjection
         services.AddScoped<IUnidadeDeTrabalho>(provider => provider.GetRequiredService<LancamentosDbContext>());
         services.AddScoped<RegistrarLancamentoHandler>();
         services.AddSingleton(TimeProvider.System);
+        services.AddHostedService<MetricasDoOutbox>();
 
         return services;
     }

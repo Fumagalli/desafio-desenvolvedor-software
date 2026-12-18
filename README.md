@@ -228,6 +228,23 @@ O Swagger UI está exposto também em Production, de propósito, para facilitar 
 
 ## Painel, observabilidade e administração
 
+### Saúde e métricas
+
+Cada API expõe:
+
+| Endpoint | Lançamentos | Consolidado |
+| --- | --- | --- |
+| `/health` | 200 enquanto o processo responde | 200 enquanto o processo responde |
+| `/health/live` | processo de pé, sem checar dependências | processo de pé, sem checar dependências |
+| `/health/ready` | Postgres | Postgres e RabbitMQ |
+| `/metrics` | métricas HTTP, HttpClient e de runtime, em formato Prometheus | o mesmo |
+
+O healthcheck do compose usa `/health/ready`. Com o RabbitMQ parado, o `ready` do Lançamentos continua em 200, porque aceitar um lançamento não depende do broker: o evento fica no outbox (RNF1). O `ready` do Consolidado responde 503, porque consumir é a função dele. Os testes `tests/Lancamentos.IntegrationTests/ProntidaoTests.cs` e `tests/Consolidado.IntegrationTests/ProntidaoTests.cs` cobrem esses casos.
+
+O nginx do gateway não faz health check ativo, porque a versão aberta não suporta. Uma réplica caída sai do balanceamento só quando uma requisição falha, pela diretiva `proxy_next_upstream`.
+
+O endpoint `/metrics` não tem autenticação. No gateway (porta 8082), cada requisição cai em uma réplica do Consolidado, por round robin, então um scrape pelo gateway não cobre as duas réplicas. Em produção, o scrape seria por réplica, com service discovery. O exportador Prometheus é o pacote `OpenTelemetry.Exporter.Prometheus.AspNetCore` na versão `1.22.0-beta.1`, que ainda é beta.
+
 ### Painel de saldo
 
 Painel em Blazor WebAssembly, servido em `http://localhost:8080`. A tela inicial mostra, para o dia escolhido, o saldo do dia (crédito, débito e saldo), a lista de lançamentos e um formulário para registrar um novo lançamento. O painel chama as APIs pelo próprio contêiner, em `/api/lancamentos/` e `/api/consolidado/`.
@@ -238,7 +255,7 @@ Status: entregue (commit `ee64017`). A porta `8080` respondeu 200 na verificaç�
 
 ### Observabilidade com OpenTelemetry
 
-As duas APIs exportam traces por OTLP para o Jaeger, em `http://localhost:16686`.
+As duas APIs exportam traces por OTLP para o Jaeger, em `http://localhost:16686`. As métricas não vão ao Jaeger: ficam no endpoint `/metrics` de cada API, descrito em [Saúde e métricas](#saúde-e-métricas).
 
 O trace esperado do registro de um lançamento vai do `POST /lancamentos` até a gravação no outbox, a publicação no RabbitMQ e o consumo pelo Consolidado.
 

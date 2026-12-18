@@ -192,7 +192,7 @@ curl -i -X POST http://localhost:8081/lancamentos \
   -d '{"tipo":"Debito","valor":50.25,"data":"2026-12-17"}'
 ```
 
-Resposta esperada em ambos: `201 Created`, com o cabeçalho `Location: /lancamentos/{id}` e o corpo `{"id", "tipo", "valor", "data", "descricao", "criadoEm"}`.
+Resposta esperada em ambos: `201 Created`, com o cabeçalho `Location: /lancamentos/{id}` e o corpo `{"id", "tipo", "valor", "data", "descricao", "origem", "criadoEm"}`.
 
 Valor inválido, por exemplo negativo, responde `400` com ProblemDetails:
 
@@ -256,7 +256,7 @@ Resposta executada em 18/12:
 Reconciliação, rota administrativa com o cabeçalho `X-Api-Key`: compara o saldo consolidado do dia com os totais de `GET /lancamentos/totais` do serviço de Lançamentos. A resposta traz `situacao`, que é `ok` quando créditos e débitos batem e `divergente` quando não batem, e os créditos, débitos e saldo dos dois lados, em `consolidado` e `lancamentos`. Sem chave, responde 401. Se o serviço de Lançamentos não responder, responde 502.
 
 ```bash
-curl -i http://localhost:8082/admin/reconciliacao/2027-05-20 -H "X-Api-Key: chave-local-desafio"
+curl -i http://localhost:8082/admin/reconciliacao/2026-12-17 -H "X-Api-Key: chave-local-desafio"
 ```
 
 Logo depois de um lançamento, a reconciliação pode acusar `divergente` até o evento ser consumido. Executado na verificação de 18/12, no commit `967003a`: `situacao` `ok`, com 200.00, 50.25 e 149.75 nos dois lados. A variável `Lancamentos__Url`, no compose, aponta o Consolidado para o serviço de Lançamentos. Os testes estão em `tests/Consolidado.IntegrationTests/ReconciliacaoTests.cs`.
@@ -267,7 +267,7 @@ Logo depois de um lançamento, a reconciliação pode acusar `divergente` até o
 - Datas: `data` é `AAAA-MM-DD`. `criadoEm` é `DateTimeOffset`, em ISO 8601 com o offset. `tipo` é texto, `Credito` ou `Debito` (`JsonStringEnumConverter` em `src/Lancamentos.Api/Program.cs`).
 - Valores monetários são números JSON com até 2 casas. O servidor não arredonda: valor com mais de 2 casas responde 400. Um cliente JavaScript deve somar em centavos inteiros, ou usar uma biblioteca decimal, porque o ponto flutuante não representa valores como 0,1 e 0,2 exatamente. Exibir o valor não tem esse problema.
 - Paginação de `GET /lancamentos?data=`: a resposta traz `X-Total-Count`, com o total de lançamentos da data somando todas as páginas, e `Link`, com as páginas vizinhas como referência relativa (RFC 8288), por exemplo `<?data=2026-12-18&pagina=2&tamanho=50>; rel="next"`. `rel="prev"` aparece a partir da página 2, e `Link` some quando há uma página só. `pagina` menor que 1 responde 400, e `tamanho` fora de 1 a 200 também responde 400, com `errors` por campo (`src/Lancamentos.Api/LancamentoEndpoints.cs`, commits `58dd352` e `1d4bbd1`). Uma página além do fim responde 200 com lista vazia.
-- Dia sem movimento devolve 200 com saldo zero, não 404. Essa é a decisão do projeto: saldo de dia sem lançamento é zero (`src/Consolidado.Api/Program.cs`, linha 58).
+- Dia sem movimento devolve 200 com saldo zero, não 404. Essa é a decisão do projeto: saldo de dia sem lançamento é zero (`src/Consolidado.Api/Program.cs`, linha 60).
 
 ## Documentação da API
 
@@ -301,7 +301,7 @@ O Lançamentos expõe duas métricas do outbox no `/metrics`: `outbox_pendentes`
 
 O nginx do gateway não faz health check ativo, porque a versão aberta não suporta. Uma réplica caída sai do balanceamento só quando uma requisição falha, pela diretiva `proxy_next_upstream`.
 
-O endpoint `/metrics` não tem autenticação. No gateway (porta 8082), cada requisição cai em uma réplica do Consolidado, por round robin, então um scrape pelo gateway não cobre as duas réplicas. Em produção, o scrape seria por réplica, com service discovery. O exportador Prometheus é o pacote `OpenTelemetry.Exporter.Prometheus.AspNetCore` na versão `1.22.0-beta.1`, que ainda é beta. O compose não inclui Prometheus: o `/metrics` fica exposto para um coletor externo, e nada coleta essas métricas localmente. O `/metrics` também fica público pelos gateways: pelo nginx do Consolidado, na porta 8082, e pelo painel, em `/api/consolidado/metrics`, na porta 8080. Isso é aceitável só em uso local.
+O endpoint `/metrics` não tem autenticação na API, por isso o nginx o nega com 403 no gateway (porta 8082) e no proxy do painel; ele responde só dentro da rede do compose e na porta direta do Lançamentos (8081, em localhost). Em produção, o scrape seria por réplica, com service discovery. O exportador Prometheus é o pacote `OpenTelemetry.Exporter.Prometheus.AspNetCore` na versão `1.22.0-beta.1`, que ainda é beta. O compose não inclui Prometheus: o `/metrics` fica exposto para um coletor externo, e nada coleta essas métricas localmente. O `/metrics` também fica público pelos gateways: pelo nginx do Consolidado, na porta 8082, e pelo painel, em `/api/consolidado/metrics`, na porta 8080. Isso é aceitável só em uso local.
 
 ### Painel de saldo
 
@@ -390,7 +390,7 @@ As falhas em 400 e 600 req/s são todas 429: os checks `status 429` dos arquivos
 
 A meta do desafio é 50 req/s. Até 300 req/s não houve falha, e o p95 ficou abaixo de 5 ms. Acima disso, o sistema devolve 429 de propósito, em vez de degradar para todas as requisições.
 
-O teto vem do limitador configurado por instância: 200 requisições por segundo, com fila de 100 (`src/Consolidado.Api/Program.cs`, linhas 29 a 33). Com duas réplicas, o teto teórico fica perto de 400 req/s, e a falha começa nessa faixa. Esse teto é do limitador, não de um limite de hardware medido: a CPU não foi registrada nesta medição.
+O teto vem do limitador configurado por instância: 200 requisições por segundo, com fila de 100 (`src/Consolidado.Api/Program.cs`, linhas 41 a 50). Com duas réplicas, o teto teórico fica perto de 400 req/s, e a falha começa nessa faixa. Esse teto é do limitador, não de um limite de hardware medido: a CPU não foi registrada nesta medição.
 
 Quando escalar:
 
@@ -516,7 +516,7 @@ O limite do banco não foi medido: gerador de carga e banco na mesma máquina me
 - A impressão do corpo usada na chave de `Idempotency-Key` separa a origem com U+001F, que a descrição não pode conter, porque caracteres de controle são recusados (commit `62beb14`). Com `|`, uma descrição contendo `|painel` colidia com a mesma descrição sem esse trecho e com origem `painel`. Efeito a conhecer: só a impressão de lançamento com origem mudou; uma chave gravada antes dessa troca, com origem, não casa com o reenvio feito depois, e responde 422.
 - Hipóteses de risco levantadas e descartadas, com a verificação de cada uma, estão em [docs/hipoteses-de-risco.md](docs/hipoteses-de-risco.md). A primeira confirmada, o forjamento de saldo pela fila com `guest:guest`, foi corrigida no `fe919ac`.
 - Cabeçalhos de segurança no nginx, nos dois gateways: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` e `server_tokens off`. O corpo de requisição é limitado a 16 KB no nginx, e o excesso responde 413. A Content-Security-Policy está em modo report-only (`Content-Security-Policy-Report-Only`), porque o Blazor não foi testado em navegador. Para ligar a política, basta trocar o nome do cabeçalho.
-- `/metrics` é negado no gateway do Consolidado (porta 8082) e no proxy do painel, com 403. Pela porta direta da API de Lançamentos (8081, só em localhost), o limite de corpo depende do Kestrel, e o `MaxRequestBodySize` ainda será definido. Nesta versão não há amostragem configurada no código (nenhum `Sampler` nos serviços), e o padrão do SDK envia todos os traces ao Jaeger.
+- `/metrics` é negado no gateway do Consolidado (porta 8082) e no proxy do painel, com 403. Pela porta direta da API de Lançamentos (8081, só em localhost), o limite de corpo de 16 KB vem do `MaxRequestBodySize` do Kestrel, definido nas duas APIs. Nesta versão não há amostragem configurada no código (nenhum `Sampler` nos serviços), e o padrão do SDK envia todos os traces ao Jaeger.
 
 ## Decisões
 

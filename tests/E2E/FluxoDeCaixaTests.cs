@@ -1,0 +1,71 @@
+using System.Net;
+using System.Net.Http.Json;
+
+namespace E2E;
+
+[Trait("Category", "E2E")]
+public sealed class FluxoDeCaixaTests(StackFixture stack) : IClassFixture<StackFixture>
+{
+    [Fact]
+    public async Task Credito_e_debito_chegam_ao_saldo_consolidado()
+    {
+        var dia = new DateOnly(2026, 1, 10);
+
+        await RegistrarAsync("Credito", 150.75m, dia);
+        await RegistrarAsync("Debito", 40.25m, dia);
+
+        await AguardarSaldoAsync(new SaldoDoDia(150.75m, 40.25m, 110.50m), dia);
+    }
+
+    [Fact]
+    public async Task Lancamento_e_aceito_com_o_consolidado_parado_e_o_saldo_converge_depois()
+    {
+        var dia = new DateOnly(2026, 1, 11);
+        await Compose.ExecutarAsync("stop", "consolidado-api");
+
+        try
+        {
+            using (var consulta = await stack.Consolidado.GetAsync($"saldos/{dia:yyyy-MM-dd}"))
+                Assert.False(consulta.IsSuccessStatusCode);
+
+            await RegistrarAsync("Credito", 80m, dia);
+        }
+        finally
+        {
+            await Compose.ExecutarAsync("start", "consolidado-api");
+        }
+
+        await stack.AguardarConsolidadoAsync();
+        await AguardarSaldoAsync(new SaldoDoDia(80m, 0m, 80m), dia);
+    }
+
+    private async Task RegistrarAsync(string tipo, decimal valor, DateOnly data)
+    {
+        using var resposta = await stack.Lancamentos.PostAsJsonAsync("lancamentos", new { tipo, valor, data });
+        Assert.Equal(HttpStatusCode.Created, resposta.StatusCode);
+    }
+
+    private async Task AguardarSaldoAsync(SaldoDoDia esperado, DateOnly dia)
+    {
+        SaldoDoDia? ultimo = null;
+
+        try
+        {
+            await Espera.AteAsync("saldo consolidado", async () =>
+            {
+                using var resposta = await stack.Consolidado.GetAsync($"saldos/{dia:yyyy-MM-dd}");
+
+                if (resposta.IsSuccessStatusCode)
+                    ultimo = await resposta.Content.ReadFromJsonAsync<SaldoDoDia>();
+
+                return ultimo == esperado;
+            });
+        }
+        catch (TimeoutException)
+        {
+            Assert.Equal(esperado, ultimo);
+        }
+    }
+
+    private sealed record SaldoDoDia(decimal TotalCreditos, decimal TotalDebitos, decimal Saldo);
+}

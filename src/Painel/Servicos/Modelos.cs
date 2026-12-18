@@ -26,6 +26,11 @@ public sealed class NovoLancamento(TimeProvider? relogio = null)
 
 public sealed record Lancamento(Guid Id, string Tipo, decimal Valor, DateOnly Data, string? Descricao, DateTimeOffset CriadoEm);
 
+public sealed record PaginaDeLancamentos(IReadOnlyList<Lancamento> Itens, int Total)
+{
+    public const int Tamanho = 50;
+}
+
 public sealed record SaldoDiario(DateOnly Data, decimal TotalCreditos, decimal TotalDebitos, decimal Saldo);
 
 public sealed record Resultado<T>(T? Valor, IReadOnlyList<string> Erros)

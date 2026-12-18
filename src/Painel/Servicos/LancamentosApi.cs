@@ -17,9 +17,24 @@ public sealed class LancamentosApi(HttpClient http)
             return await http.SendAsync(requisicao);
         });
 
-    public Task<Resultado<IReadOnlyList<Lancamento>>> ListarAsync(DateOnly data) =>
-        ApiHttp.EnviarAsync<IReadOnlyList<Lancamento>>(() =>
-            http.GetAsync($"{Base}/lancamentos?data={data:yyyy-MM-dd}&tamanho=200"));
+    public async Task<Resultado<PaginaDeLancamentos>> ListarAsync(DateOnly data, int pagina = 1)
+    {
+        int? total = null;
+        var resultado = await ApiHttp.EnviarAsync<IReadOnlyList<Lancamento>>(async () =>
+        {
+            var resposta = await http.GetAsync(
+                $"{Base}/lancamentos?data={data:yyyy-MM-dd}&pagina={pagina}&tamanho={PaginaDeLancamentos.Tamanho}");
+
+            if (resposta.Headers.TryGetValues("X-Total-Count", out var valores) && int.TryParse(valores.First(), out var lido))
+                total = lido;
+
+            return resposta;
+        });
+
+        return resultado.Valor is { } itens
+            ? Resultado<PaginaDeLancamentos>.Ok(new(itens, total ?? itens.Count))
+            : Resultado<PaginaDeLancamentos>.Falha(resultado.Erros) with { Status = resultado.Status };
+    }
 
     public Task<bool> EstaNoArAsync() => ApiHttp.EstaNoArAsync(http, $"{Base}/health");
 }

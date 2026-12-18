@@ -35,7 +35,7 @@ public class LancamentosApiTests
 
         await api.ListarAsync(new DateOnly(2026, 12, 18));
 
-        Assert.Equal("http://painel/app/api/lancamentos/lancamentos?data=2026-12-18&tamanho=200", resposta.Endereco);
+        Assert.Equal("http://painel/app/api/lancamentos/lancamentos?data=2026-12-18&pagina=1&tamanho=50", resposta.Endereco);
     }
 
     [Fact]

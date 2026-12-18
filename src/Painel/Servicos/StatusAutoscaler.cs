@@ -6,19 +6,26 @@ public sealed record StatusAutoscaler(
     int Replicas,
     int ReplicasMin,
     int ReplicasMax,
+    int RpsPorReplica,
+    int FilaLimite,
     double RequisicoesPorSegundo,
     int MensagensNaFila,
     string? UltimaDecisao,
     DateTimeOffset AtualizadoEm,
     IReadOnlyList<EventoAutoscaler>? Eventos)
 {
-    private const int RequisicoesPorReplica = 150;
-    private const int LimiteDaFila = 100;
     private const int EventosExibidos = 10;
+    private const int SegundosDeTolerancia = 15;
 
     public bool CargaAlta =>
-        RequisicoesPorSegundo > RequisicoesPorReplica * Replicas || MensagensNaFila > LimiteDaFila;
+        RequisicoesPorSegundo > RpsPorReplica * Replicas || MensagensNaFila > FilaLimite;
 
     public IEnumerable<EventoAutoscaler> EventosRecentes =>
         (Eventos ?? []).OrderByDescending(evento => evento.Em).Take(EventosExibidos);
+
+    public int? SegundosParado(DateTimeOffset agora)
+    {
+        var atraso = (int)(agora - AtualizadoEm).TotalSeconds;
+        return atraso > SegundosDeTolerancia ? atraso : null;
+    }
 }

@@ -15,6 +15,10 @@ public sealed class FluxoDeCaixaTests(StackFixture stack) : IClassFixture<StackF
         await RegistrarAsync("Debito", 40.25m, dia);
 
         await AguardarSaldoAsync(new SaldoDoDia(150.75m, 40.25m, 110.50m), dia);
+
+        var reconciliacao = await ReconciliarAsync(dia);
+        var esperado = new SaldoDoDia(150.75m, 40.25m, 110.50m);
+        Assert.Equal(new Reconciliacao("ok", esperado, esperado), reconciliacao);
     }
 
     [Fact]
@@ -37,6 +41,17 @@ public sealed class FluxoDeCaixaTests(StackFixture stack) : IClassFixture<StackF
 
         await stack.AguardarConsolidadoAsync();
         await AguardarSaldoAsync(new SaldoDoDia(80m, 0m, 80m), dia);
+    }
+
+    private async Task<Reconciliacao?> ReconciliarAsync(DateOnly dia)
+    {
+        var chave = Environment.GetEnvironmentVariable("ADMIN_API_KEY");
+        using var requisicao = new HttpRequestMessage(HttpMethod.Get, $"admin/reconciliacao/{dia:yyyy-MM-dd}");
+        requisicao.Headers.Add("X-Api-Key", string.IsNullOrEmpty(chave) ? "chave-local-desafio" : chave);
+
+        using var resposta = await stack.Consolidado.SendAsync(requisicao);
+        Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
+        return await resposta.Content.ReadFromJsonAsync<Reconciliacao>();
     }
 
     private async Task RegistrarAsync(string tipo, decimal valor, DateOnly data)
@@ -68,4 +83,6 @@ public sealed class FluxoDeCaixaTests(StackFixture stack) : IClassFixture<StackF
     }
 
     private sealed record SaldoDoDia(decimal TotalCreditos, decimal TotalDebitos, decimal Saldo);
+
+    private sealed record Reconciliacao(string Situacao, SaldoDoDia Consolidado, SaldoDoDia Lancamentos);
 }

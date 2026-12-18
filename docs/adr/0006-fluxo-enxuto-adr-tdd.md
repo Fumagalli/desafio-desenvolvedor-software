@@ -1,10 +1,10 @@
-# ADR 0006: Fluxo de desenvolvimento com checklist, ADR e TDD
+# ADR 0006: Abordagem enxuta: ADR + TDD
 
-Status: Aceita para este desafio, revisável com dado novo.
+Status: Aceita, revisável com dado novo.
 
 ## Contexto
 
-O desafio tem prazo curto, com entrega no mesmo dia. Um processo com documento formal de produto e especificação antes do código não cabe nesse prazo, e os requisitos já estão fixados no enunciado.
+O desafio tem prazo curto, com entrega no mesmo dia. Documento formal de produto e especificação antes do código não cabe nesse prazo, e os requisitos já estão fixados no enunciado.
 
 ## Decisão
 
@@ -26,4 +26,4 @@ O desafio tem prazo curto, com entrega no mesmo dia. Um processo com documento f
 ## Consequências
 
 - Sem documento de produto separado, o escopo fica definido pelo enunciado e pela checklist. Qualquer requisito novo entra primeiro na checklist.
-- Se o projeto continuar além do desafio, o fluxo deve ser reavaliado com a equipe.
+- Se o projeto continuar além do desafio, a abordagem deve ser reavaliada com a equipe.

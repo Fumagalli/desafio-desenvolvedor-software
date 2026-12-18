@@ -11,10 +11,10 @@ Os itens sem evidência ficam como `pendente` até haver arquivo, teste ou coman
 | requisito | como atendemos | evidência | status |
 | --- | --- | --- | --- |
 | "converter as necessidades do negócio em um código operacional, claro e simples de manter" | Domínio de lançamentos e de consolidação separados em camadas, com nomes alinhados ao vocabulário do negócio (crédito, débito, saldo diário) | pendente | pendente |
-| "Conhecer profundamente estruturas de dados, orientação a objetos e boas práticas de codificação" | Modelagem do agregado de lançamento, com validações no construtor e exceção de domínio (DomainException); decisões registradas nas ADRs | docs/adr/0002-dois-servicos-banco-por-servico.md, docs/adr/0004-consolidado-projecao-e-cache.md | em andamento |
+| "Conhecer profundamente estruturas de dados, orientação a objetos e boas práticas de codificação" | Modelagem do agregado de lançamento, com validações no método fábrica Registrar e exceção de domínio (DomainException); decisões registradas nas ADRs | docs/adr/0002-dois-servicos-banco-por-servico.md, docs/adr/0004-consolidado-projecao-e-cache.md | em andamento |
 | "Espera-se a aplicação prática de padrões de projeto (Design Patterns), princípios SOLID e Clean Code" | Injeção de dependência por interface nas camadas de aplicação e infraestrutura; Transactional Outbox como padrão de integração | docs/adr/0003-rabbitmq-masstransit-outbox.md | em andamento |
 | "A qualidade do produto deve ser assegurada por meio da elaboração e atualização constante de testes automatizados, sejam eles de integração ou unitários" | Fluxo TDD: testes escritos antes da implementação, unitários no domínio e de integração na infraestrutura | docs/adr/0006-fluxo-enxuto-adr-tdd.md (fluxo); suíte de testes pendente | pendente |
-| "atenção especial à performance do sistema, ao manejo adequado de erros e à divisão coerente de responsabilidades" | Leitura do consolidado por projeção pré-calculada e cache; exceção de domínio (DomainException) mapeada para 400 com ProblemDetails na API; serviços separados por responsabilidade | docs/adr/0002-dois-servicos-banco-por-servico.md, docs/adr/0004-consolidado-projecao-e-cache.md | em andamento |
+| "atenção especial à performance do sistema, ao manejo adequado de erros e à divisão coerente de responsabilidades" | Leitura do consolidado por projeção pré-calculada e cache; exceção de domínio traduzida em ProblemDetails 400; serviços separados por responsabilidade | docs/adr/0002-dois-servicos-banco-por-servico.md, docs/adr/0004-consolidado-projecao-e-cache.md | em andamento |
 
 ## Objetivo do Desafio
 
@@ -64,7 +64,7 @@ Os itens sem evidência ficam como `pendente` até haver arquivo, teste ou coman
 | requisito | como atendemos | evidência | status |
 | --- | --- | --- | --- |
 | "A aplicação de gestão de lançamentos precisa continuar operante mesmo em caso de falha no sistema de consolidação diária" | Lançamentos grava no próprio banco e publica evento pelo outbox, sem chamar o consolidado de forma síncrona | docs/adr/0003-rabbitmq-masstransit-outbox.md | em andamento |
-| "o sistema de consolidação chega a processar 50 chamadas por segundo, tolerando uma perda máxima de 5% dessas requisições" | Interpretação adotada: 50 req/s de leitura do saldo e 50 eventos/s de ingestão, ambos com perda abaixo de 5%. Leitura por projeção pré-calculada e cache; ingestão com prefetch e concorrência do consumidor, upsert atômico e idempotência por tabela de mensagens processadas | docs/adr/0004-consolidado-projecao-e-cache.md; teste de carga pendente | em andamento |
+| "o sistema de consolidação chega a processar 50 chamadas por segundo, tolerando uma perda máxima de 5% dessas requisições" | Interpretação adotada: os 5% de tolerância valem só para requisições HTTP de leitura do saldo a 50 req/s, medidas com k6 (limiar http_req_failed < 0.05). Eventos de ingestão têm perda zero, com fila, retry e DLQ. Leitura por projeção pré-calculada, OutputCache de 5 s e limitador de 200 req/s com fila; 429 contado como perda acima da capacidade. Ingestão com upsert atômico e idempotência por ON CONFLICT (ADR 0008) | docs/adr/0004-consolidado-projecao-e-cache.md; docs/adr/0008-idempotencia-do-consumidor.md; teste de carga pendente (k6) | em andamento |
 
 ## Observações
 

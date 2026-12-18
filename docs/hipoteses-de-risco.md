@@ -64,10 +64,11 @@ Verificações feitas em 18/12. As citações de código são do commit `139736e
   - A descrição é texto livre. Ela sai em `GET /lancamentos/{id}` e em `GET /lancamentos?data=`, porque `LancamentoResponse` carrega o campo `Descricao` (`src/Lancamentos.Api/LancamentoEndpoints.cs`, no commit `139736e`). Esse é o vetor.
   - O evento `LancamentoRegistrado` não carrega a descrição: o contrato em `src/FluxoCaixa.Contracts/LancamentoRegistrado.cs`, no commit `139736e`, tem só `LancamentoId`, `Data`, `Tipo`, `Valor` e `RegistradoEm`. Um consumidor de fila não recebe o texto livre por esse canal.
   - Limites do lado do servidor: a descrição aceita até 200 caracteres (`src/Lancamentos.Domain/Lancamento.cs`, no commit `139736e`). A recusa de caracteres de controle ainda não existe no commit `139736e`, por isso não é citada como limite.
+  - O evento tem o campo `Origem` (commit `b6f1482`). No commit `74e078a` ele ganhou formato restrito: `^[a-z0-9][a-z0-9-]{0,49}\z`, letras minúsculas sem acento, dígitos e hífen, até 50 caracteres, sem começar por hífen (`src/Lancamentos.Domain/Lancamento.cs`, `FormatoDaOrigem`). Por isso `Origem` não é vetor de texto livre. A descrição continua fora do evento, como acima.
   - Não existe filtro de conteúdo semântico. Nenhum filtro confiável detecta uma instrução escrita em linguagem natural, então esse limite não é verificável e não é tratado como mitigação.
 - **Resultado:** aberta. Depende do consumidor, e neste projeto não há consumidor com LLM. Não há mitigação do lado do servidor que resolva a hipótese.
 - **Mitigação, do lado do consumidor:**
   - tratar campos de dado como dado, e nunca como instrução;
   - decidir com base em campos estruturados (`tipo`, `valor`, `data`) e não no texto livre de `descricao`;
   - dar ao agente o mínimo de permissão, e exigir confirmação humana para qualquer ação de risco.
-- **Volta a ser risco quando:** existir um consumidor com LLM que leia a descrição. Nesse dia, testar com um payload de injeção na descrição antes de ligar o agente.
+- **Volta a ser risco quando:** existir um consumidor com LLM que leia a descrição, ou quando `Origem` deixar de ser identificador restrito e passar a aceitar texto livre. Nesse dia, testar com um payload de injeção antes de ligar o agente.

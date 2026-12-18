@@ -108,13 +108,23 @@ Portas expostas no host, conforme `docker-compose.yml`. Os bancos PostgreSQL nã
 
 As credenciais são de desenvolvimento local e estão no `docker-compose.yml`.
 
-Rodar a suíte de testes, na raiz do repositório:
+Rodar a suíte rápida, de testes unitários e de integração, na raiz do repositório:
 
 ```bash
-dotnet test FluxoCaixa.slnx
+dotnet test FluxoCaixa.slnx --filter "Category!=E2E"
 ```
 
 Requer Docker em execução: os testes de integração sobem PostgreSQL e RabbitMQ via Testcontainers.
+
+### E2E automatizado
+
+O projeto `tests/E2E` sobe a stack do compose com um nome de projeto único por execução, faz POST de crédito e de débito, confere o saldo por polling e roda o cenário com o consolidado parado: o lançamento é aceito, e o saldo converge depois que o serviço volta.
+
+Requer Docker Compose 2.24 ou mais recente, por causa do `!override` em `tests/E2E/docker-compose.e2e.yml`. A primeira execução constrói as imagens e leva alguns minutos.
+
+```bash
+dotnet test tests/E2E
+```
 
 Rodar o teste de carga, com a API do Consolidado no ar. O resultado vai para `tests/carga/resultado/resumo.json`:
 

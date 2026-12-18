@@ -386,6 +386,7 @@ Premissa da carga por loja: 1 lançamento por segundo e 4 leituras por segundo e
 Escada de 30 a 200 lojas, medida: `tests/carga/resultado/lojas-escada-200.json`, com `LOJAS=30,60,100,140,200`, um minuto por patamar e mínimo 1.
 
 - 133.943 requisições, 0 falhas, p95 de 17,48 ms e média de 432 req/s.
+- Limiares de falha passaram (0,00%): `http_req_failed{operacao:lancar}` com `rate<0.01` e `http_req_failed{operacao:ler}` com `rate<0.05`, na saída de console da mesma execução.
 - Lançamentos: 26.799 POSTs, todos com check de status 201 e 0 falhas. A taxa-alvo do último patamar é 200/s, pelo desenho da escada; o resumo não traz a taxa efetiva por patamar.
 - Leituras: todos os checks de status 200 passaram, então nenhuma leitura voltou com outro status, inclusive 429.
 - Relato do autor, sem arquivo versionado com as transições: subida de 1 para 2 réplicas em 156 req/s, de 2 para 3 em 341 e de 3 para 4 em 471. Descida de 4 para 1, uma réplica a cada cerca de 37 s, depois de 30 s sem carga.

@@ -82,6 +82,14 @@ flowchart LR
 
 Se o Consolidado estiver fora do ar, as mensagens permanecem na fila e o registro de lançamentos continua disponível. A descrição completa está na [ADR 0003](docs/adr/0003-rabbitmq-masstransit-outbox.md).
 
+### Coreografia, sem saga
+
+É coreografia orientada a eventos, sem orquestrador. O Lançamentos publica o fato `LancamentoRegistrado` e o Consolidado reage sozinho: nenhum dos dois conhece o outro, só o evento.
+
+Não é saga. A transação de negócio termina num único serviço: o lançamento e o evento são gravados juntos pelo outbox, e o 201 significa registrado. O Consolidado não recusa por regra de negócio, porque é projeção de leitura e o saldo pode ser negativo (`SaldoDiario.Saldo` é a diferença entre créditos e débitos, sem validação). Ele só rejeita evento malformado, como valor não positivo ou tipo desconhecido, que não sai do Lançamentos com a validação atual. Falha técnica é tratada com retentativa, fila de erro e reprocessamento, ou seja, consistência eventual. Não há compensação automática: o estorno, previsto em melhorias futuras, seria um novo lançamento, decisão de negócio.
+
+Viraria saga quando uma regra envolvesse outro serviço que pode dizer "não", como limite de crédito num serviço separado ou emissão de NFC-e rejeitável pela SEFAZ. O lançamento ficaria pendente, e uma recusa dispararia compensações, coreografadas ou orquestradas; o MassTransit oferece máquinas de estado para isso. Nesta versão, nenhum desses casos existe.
+
 ## Pré-requisitos
 
 - Docker com Docker Compose. Verificado com Docker 29 e Docker Compose v5. É o único pré-requisito para subir a aplicação.

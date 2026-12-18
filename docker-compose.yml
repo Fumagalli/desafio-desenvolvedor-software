@@ -1,0 +1,84 @@
+services:
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  db-lancamentos:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: lancamentos
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d lancamentos"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  db-consolidado:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: consolidado
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d consolidado"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  lancamentos-api:
+    build:
+      context: .
+      args:
+        PROJECT: Lancamentos.Api
+    environment:
+      ConnectionStrings__Lancamentos: Host=db-lancamentos;Port=5432;Database=lancamentos;Username=postgres;Password=postgres
+      ConnectionStrings__RabbitMq: amqp://guest:guest@rabbitmq:5672
+    ports:
+      - "8081:8080"
+    depends_on:
+      db-lancamentos:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+
+  consolidado-api:
+    build:
+      context: .
+      args:
+        PROJECT: Consolidado.Api
+    environment:
+      ConnectionStrings__Consolidado: Host=db-consolidado;Port=5432;Database=consolidado;Username=postgres;Password=postgres
+      ConnectionStrings__RabbitMq: amqp://guest:guest@rabbitmq:5672
+    ports:
+      - "8082:8080"
+    depends_on:
+      db-consolidado:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+
+  k6:
+    image: grafana/k6:latest
+    profiles: ["carga"]
+    volumes:
+      - ./tests/carga:/scripts
+    environment:
+      BASE_URL: http://consolidado-api:8080
+    command: run --summary-export=/scripts/resultado/resumo.json /scripts/saldo-50rps.js
+    depends_on:
+      - consolidado-api

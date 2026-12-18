@@ -239,11 +239,11 @@ Cada API expõe:
 | `/health/ready` | Postgres | Postgres e RabbitMQ |
 | `/metrics` | métricas HTTP, HttpClient e de runtime, em formato Prometheus | o mesmo |
 
-O healthcheck do compose usa `/health/ready`. Com o RabbitMQ parado, o `ready` do Lançamentos continua em 200, porque aceitar um lançamento não depende do broker: o evento fica no outbox (RNF1). O `ready` do Consolidado responde 503, porque consumir é a função dele. Os testes `tests/Lancamentos.IntegrationTests/ProntidaoTests.cs` e `tests/Consolidado.IntegrationTests/ProntidaoTests.cs` cobrem esses casos.
+O healthcheck do compose usa `/health/ready`. Com o RabbitMQ parado, o `ready` do Lançamentos continua em 200, porque aceitar um lançamento não depende do broker: o evento fica no outbox (RNF1). O `ready` do Consolidado responde 503, porque consumir é a função dele. Consequência aceita: com o broker fora, a leitura de saldo também para, porque o balanceador tira a réplica de circulação. A alternativa seria separar leitura e consumo em processos distintos. Os testes `tests/Lancamentos.IntegrationTests/ProntidaoTests.cs` e `tests/Consolidado.IntegrationTests/ProntidaoTests.cs` cobrem esses casos.
 
 O nginx do gateway não faz health check ativo, porque a versão aberta não suporta. Uma réplica caída sai do balanceamento só quando uma requisição falha, pela diretiva `proxy_next_upstream`.
 
-O endpoint `/metrics` não tem autenticação. No gateway (porta 8082), cada requisição cai em uma réplica do Consolidado, por round robin, então um scrape pelo gateway não cobre as duas réplicas. Em produção, o scrape seria por réplica, com service discovery. O exportador Prometheus é o pacote `OpenTelemetry.Exporter.Prometheus.AspNetCore` na versão `1.22.0-beta.1`, que ainda é beta.
+O endpoint `/metrics` não tem autenticação. No gateway (porta 8082), cada requisição cai em uma réplica do Consolidado, por round robin, então um scrape pelo gateway não cobre as duas réplicas. Em produção, o scrape seria por réplica, com service discovery. O exportador Prometheus é o pacote `OpenTelemetry.Exporter.Prometheus.AspNetCore` na versão `1.22.0-beta.1`, que ainda é beta. O compose não inclui Prometheus: o `/metrics` fica exposto para um coletor externo, e nada coleta essas métricas localmente.
 
 ### Painel de saldo
 

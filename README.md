@@ -1,6 +1,6 @@
 # Fluxo de caixa: lançamentos e saldo consolidado diário
 
-> Status: versão para revisão. A API de Lançamentos sobe pelo Docker Compose. O serviço de Consolidado está em implementação e ainda não foi commitado.
+> Status: versão para revisão. A API de Lançamentos sobe pelo Docker Compose. O serviço de Consolidado está commitado (`66a55c3`, `f67fdb0`), com verificação ponta a ponta pendente.
 
 ## Visão geral
 
@@ -22,7 +22,7 @@ Decisões técnicas e seus motivos estão em [docs/adr/](docs/adr/). Os requisit
 
 - Endpoints de Lançamentos (`POST /lancamentos`, `GET /lancamentos/{id}`, `GET /lancamentos?data=`). Código commitado (`6cf1db1`). Os exemplos deste README foram conferidos contra o código, mas não executados contra o ambiente em uso.
 - Persistência em PostgreSQL com outbox (`6cf1db1`). A publicação no RabbitMQ e o consumo pelo Consolidado não foram verificados ponta a ponta.
-- Serviço de Consolidado (`src/Consolidado.*`, `tests/Consolidado.Tests`): `GET /saldos/{data}` e consumo de eventos. Código não commitado.
+- Serviço de Consolidado (`src/Consolidado.*`, `tests/Consolidado.Tests`): `GET /saldos/{data}` e consumo de eventos. Código commitado (`66a55c3`, `f67fdb0`), sem verificação ponta a ponta.
 - Script de carga k6 (`tests/carga/saldo-50rps.js`, commit `b5a88f4`). Não executado.
 
 **Planejado**
@@ -47,7 +47,7 @@ C4Container
         ContainerDb(db_lanc, "Banco de Lançamentos", "PostgreSQL", "Lançamentos e outbox")
         Container(worker, "Publicador do outbox", "MassTransit", "Publica eventos pendentes no broker")
         ContainerQueue(broker, "Broker de mensagens", "RabbitMQ", "Fila de eventos de lançamento")
-        Container(consolidado, "Consolidado", "ASP.NET Core (.NET 10), em implementação", "Consome eventos e serve o saldo diário")
+        Container(consolidado, "Consolidado", "ASP.NET Core (.NET 10)", "Consome eventos e serve o saldo diário")
         ContainerDb(db_cons, "Banco do Consolidado", "PostgreSQL", "Projeção do saldo por dia")
     }
 
@@ -112,7 +112,7 @@ Rodar o teste de carga, com a API do Consolidado no ar. Os resultados vão para 
 docker compose --profile carga run --rm k6
 ```
 
-TODO: confirmar na primeira execução se a pasta `tests/carga/resultado/` precisa existir antes do comando.
+Pendência: a pasta `tests/carga/resultado/` precisa estar versionada, com `.gitkeep`, para o comando funcionar em um clone limpo. Sem ela, o comando falha ao gravar `resumo.json`. Pendência registrada para o coordenador.
 
 ## Endpoints
 
@@ -158,7 +158,7 @@ Os exemplos foram conferidos contra o código do endpoint. Não foram executados
 curl -i http://localhost:8082/saldos/2026-12-18
 ```
 
-Formato da resposta, conforme o código do domínio: `{"data", "totalCreditos", "totalDebitos", "saldo"}`. O endpoint ainda não foi commitado nem executado contra o ambiente.
+Formato da resposta, conforme o código do domínio: `{"data", "totalCreditos", "totalDebitos", "saldo"}`. O endpoint está commitado (`66a55c3`, `f67fdb0`), mas ainda não foi executado contra o ambiente.
 
 ## Requisitos não funcionais
 
@@ -168,9 +168,12 @@ Formato da resposta, conforme o código do domínio: `{"data", "totalCreditos", 
 
 O script `tests/carga/saldo-50rps.js` aplica o limiar `http_req_failed < 0.05` e `p(95) < 500 ms` a 50 req/s durante 60 segundos.
 
-Roteiro para verificar a operação com o Consolidado fora do ar (RNF1). Ainda não executado:
+Roteiro para verificar a operação com o Consolidado fora do ar (RNF1). Ainda não executado.
+
+Primeiro suba a stack completa e deixe o Consolidado subir ao menos uma vez, para que a fila de consumo exista. Se o Consolidado nunca tiver subido, eventos publicados nesse intervalo podem se perder.
 
 ```bash
+docker compose up -d --build
 docker compose stop consolidado-api
 curl -i -X POST http://localhost:8081/lancamentos -H "Content-Type: application/json" \
   -d '{"tipo":"Debito","valor":10.00,"data":"2026-12-18","descricao":"Teste RNF1"}'

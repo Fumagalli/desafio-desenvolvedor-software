@@ -120,7 +120,7 @@ else if (_lancamentos is not null)
         _lancamentos = resultadoLancamentos.Valor;
         _saldo = resultadoSaldo.Valor;
         _erros = [.. resultadoLancamentos.Erros.Select(erro => $"Lançamentos: {erro}"),
-                  .. resultadoSaldo.Erros.Select(erro => $"Saldo: {erro}")];
+                  .. resultadoSaldo.Sucesso ? Array.Empty<string>() : ["Saldo indisponível no momento. O registro de lançamentos não depende dele."]];
     }
 
     private static string Moeda(decimal valor) => valor.ToString("C", Brasil);

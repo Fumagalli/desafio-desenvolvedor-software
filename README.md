@@ -357,14 +357,14 @@ Regras, em `infra/autoscaler/autoscaler.sh`:
 - A cada 5 s, lê as requisições totais do nginx em `/nginx_status` e calcula req/s. Lê também as mensagens da fila `consolidado-lancamento-registrado` no RabbitMQ.
 - Sobe para `ceil(req/s / 150)` réplicas. Se a fila passar de 100 mensagens, pede uma réplica a mais que a atual, independentemente do req/s. O resultado fica entre o mínimo e o máximo.
 - Reduz uma réplica por vez, e só depois de 30 s seguidos de carga baixa.
-- Se a métrica falhar, mantém as réplicas atuais.
+- Se a métrica falhar, mantém as réplicas atuais e, ao voltar, mede um ciclo antes de decidir.
 
 Variáveis: `AUTOSCALER_MIN` (padrão 2), `AUTOSCALER_MAX` (padrão 4) e `AUTOSCALER_RPS_POR_REPLICA` (padrão 150). O intervalo de 5 s e a janela de redução de 30 s estão no script, sem exposição no compose.
 
 Para acompanhar:
 
 1. Subir com mínimo 1: `AUTOSCALER_MIN=1 docker compose --profile autoscaler up -d --build`.
-2. Painel em `http://localhost:8080`, no cartão Infraestrutura. Saldo e lista são buscados de novo quando passam de 5 s.
+2. Painel em `http://localhost:8080`, no cartão Infraestrutura. Saldo e lista são buscados de novo quando passam de 5 s. Sem `--profile autoscaler`, o cartão mostra "autoscaler indisponível"; é o esperado.
 3. Logs do autoscaler: `docker compose logs -f autoscaler`.
 4. Carga por loja: `docker compose --profile carga run --rm --no-deps -e LOJAS=30,60,100,140,200 k6 run /scripts/lojas.js`.
 

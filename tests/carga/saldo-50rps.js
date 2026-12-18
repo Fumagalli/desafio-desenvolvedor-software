@@ -17,11 +17,11 @@ export const options = {
   scenarios: {
     pico: {
       executor: 'constant-arrival-rate',
-      rate: 50,
+      rate: Number(__ENV.RATE || 50),
       timeUnit: '1s',
-      duration: '60s',
+      duration: __ENV.DURACAO || '60s',
       preAllocatedVUs: 20,
-      maxVUs: 100,
+      maxVUs: Number(__ENV.MAX_VUS || 100),
     },
   },
   thresholds: {

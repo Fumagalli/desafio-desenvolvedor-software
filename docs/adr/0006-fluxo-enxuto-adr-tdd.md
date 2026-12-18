@@ -1,6 +1,6 @@
 # ADR 0006: Abordagem enxuta: ADR + TDD
 
-Status: Aceita, revisável com dado novo.
+Status: Aceita, revisável com dado novo. Aprovada pelo dono em 18/12 com a frase "vamos com o fluxo enxuto". Se surgir, no meio do caminho, dado que mostre que a escolha foi um erro, a abordagem muda.
 
 ## Contexto
 
@@ -26,4 +26,4 @@ O desafio tem prazo curto, com entrega no mesmo dia. Documento formal de produto
 ## Consequências
 
 - Sem documento de produto separado, o escopo fica definido pelo enunciado e pela checklist. Qualquer requisito novo entra primeiro na checklist.
-- Se o projeto continuar além do desafio, a abordagem deve ser reavaliada com a equipe.
+- Evolução do escopo fica para depois da entrega, se houver tempo.

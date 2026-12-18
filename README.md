@@ -1,6 +1,6 @@
 # Fluxo de caixa: lançamentos e saldo consolidado diário
 
-> Status: entrega ponta a ponta executada em 18/12. Ver a seção [Estado da entrega](#estado-da-entrega) para o que foi verificado, por quem e com qual evidência.
+> Status: entrega ponta a ponta executada em 18/12. Ver a seção [Estado da entrega](#estado-da-entrega) para o que foi verificado e com qual evidência.
 
 ## Visão geral
 
@@ -14,7 +14,7 @@ Decisões técnicas e seus motivos estão em [docs/adr/](docs/adr/). Os requisit
 
 **Verificado**
 
-- Testes unitários dos dois serviços: `dotnet test FluxoCaixa.slnx` aprovou na árvore de trabalho de 18/12.
+- Testes unitários e de integração dos dois serviços: aprovados em 18/12 com `dotnet test` em cada projeto de teste.
 - Configuração do Docker Compose válida: `docker compose config` sem erros.
 - Fluxo ponta a ponta, executado em 18/12 às 11h15:
   - `POST /lancamentos` com crédito e débito respondeu `201 Created`.

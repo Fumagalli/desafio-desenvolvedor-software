@@ -12,8 +12,8 @@ Evidências de execução ponta a ponta foram medidas em 18/12 às 11h15, salvo 
 | --- | --- | --- | --- |
 | "converter as necessidades do negócio em um código operacional, claro e simples de manter" | Registro de lançamento e saldo diário funcionando ponta a ponta, com nomes do domínio (crédito, débito, saldo diário) | README, seção Endpoints; execução de 18/12 (POST 201, saldo 149,75) | atendido |
 | "Conhecer profundamente estruturas de dados, orientação a objetos e boas práticas de codificação" | Agregado de lançamento com validações no método fábrica `Registrar` e exceção de domínio (`DomainException`); decisões registradas nas ADRs | src/Lancamentos.Domain/Lancamento.cs; docs/adr/ | atendido |
-| "Espera-se a aplicação prática de padrões de projeto (Design Patterns), princípios SOLID e Clean Code" | Injeção de dependência por interface (`ILancamentoRepository`, `AddInfraestrutura`); Transactional Outbox; projeção pré-calculada | src/Lancamentos.Api/Program.cs; src/Lancamentos.Api/LancamentoEndpoints.cs; docs/adr/0003, docs/adr/0004 | em andamento |
-| "A qualidade do produto deve ser assegurada por meio da elaboração e atualização constante de testes automatizados, sejam eles de integração ou unitários" | Testes unitários dos dois serviços aprovados em `dotnet test FluxoCaixa.slnx`. Projetos de teste de integração existem, mas a execução deles não foi verificada | `dotnet test FluxoCaixa.slnx` (18/12); tests/ | em andamento |
+| "Espera-se a aplicação prática de padrões de projeto (Design Patterns), princípios SOLID e Clean Code" | Repositório exposto por interface (`ILancamentoRepository`) e registrado por injeção de dependência; Transactional Outbox; projeção pré-calculada com cache | src/Lancamentos.Application/Abstracoes.cs; src/Lancamentos.Infrastructure/DependencyInjection.cs; docs/adr/0003, docs/adr/0004 | atendido |
+| "A qualidade do produto deve ser assegurada por meio da elaboração e atualização constante de testes automatizados, sejam eles de integração ou unitários" | Testes unitários e de integração dos dois serviços aprovados sem falhas em `dotnet test` | tests/Lancamentos.Domain.Tests, tests/Lancamentos.Application.Tests, tests/Consolidado.Tests, tests/Consolidado.IntegrationTests, tests/Lancamentos.IntegrationTests | atendido |
 | "atenção especial à performance do sistema, ao manejo adequado de erros e à divisão coerente de responsabilidades" | Leitura por projeção com OutputCache; erro de domínio traduzido em ProblemDetails 400; p95 de 1,28 ms na leitura medida | README, seção RNF2; execução de 18/12 (valor negativo, 400) | atendido |
 
 ## Objetivo do Desafio
@@ -21,10 +21,10 @@ Evidências de execução ponta a ponta foram medidas em 18/12 às 11h15, salvo 
 | requisito | como atendemos | evidência | status |
 | --- | --- | --- | --- |
 | "Criar um sistema funcional e com boa arquitetura interna que satisfaça as necessidades de negócio solicitadas" | Dois serviços com banco próprio, comunicação por fila, e o fluxo ponta a ponta executado | README, seções Estado da entrega e Arquitetura; execução de 18/12 | atendido |
-| "medir sua aptidão na resolução de problemas lógicos e na escrita de um código organizado, limpo e preparado para testes" | Código por camadas com testes unitários passando; revisão de código ainda em andamento | src/; tests/; `dotnet test FluxoCaixa.slnx` | em andamento |
-| "Qualidade do Código: Uso efetivo das regras de Clean Code e princípios SOLID" | Estrutura por camadas e validações no domínio. Revisão contra SOLID e Clean Code ainda não concluída | src/ (estrutura de projetos) | em andamento |
-| "Testabilidade: Criação de rotinas de testes automatizados para atestar o funcionamento correto das lógicas de negócio" | Testes unitários das regras de lançamento e de saldo passam; testes de integração existem sem execução verificada | `dotnet test FluxoCaixa.slnx` (18/12); tests/ | em andamento |
-| "Desacoplamento: Isolamento evidente das atribuições em diferentes camadas da aplicação (como infraestrutura, aplicação e domínio)" | Projetos separados para Domain, Application, Infrastructure e Api em cada serviço | src/Lancamentos.*, src/Consolidado.* | atendido |
+| "medir sua aptidão na resolução de problemas lógicos e na escrita de um código organizado, limpo e preparado para testes" | Código em camadas (Domain, Application, Infrastructure, Api) em cada serviço, com testes unitários e de integração aprovados | src/; tests/; `dotnet test` | atendido |
+| "Qualidade do Código: Uso efetivo das regras de Clean Code e princípios SOLID" | Dependências apontam para o domínio: Domain não referencia outro projeto; Application referencia Domain; Infrastructure referencia Application; Api referencia Infrastructure. Repositório exposto por interface e registrado por DI | src/*/*.csproj (ProjectReference); src/Lancamentos.Application/Abstracoes.cs; src/Lancamentos.Infrastructure/DependencyInjection.cs | atendido |
+| "Testabilidade: Criação de rotinas de testes automatizados para atestar o funcionamento correto das lógicas de negócio" | Testes unitários das regras de lançamento e de saldo; testes de integração da consolidação idempotente e da publicação de eventos. Todos aprovados | `dotnet test` (18/12); tests/*IntegrationTests | atendido |
+| "Desacoplamento: Isolamento evidente das atribuições em diferentes camadas da aplicação (como infraestrutura, aplicação e domínio)" | Projetos separados para Domain, Application, Infrastructure e Api em cada serviço, com referências no sentido do domínio | src/Lancamentos.*, src/Consolidado.*, referências em `*.csproj` | atendido |
 | "Documentação: Explicações transparentes sobre as escolhas técnicas realizadas e sobre como executar a aplicação" | ADRs 0001 a 0008 e README com comandos, portas e exemplos executados | docs/adr/; README.md | atendido |
 
 ## Descritivo da Solução
@@ -45,9 +45,9 @@ Evidências de execução ponta a ponta foram medidas em 18/12 às 11h15, salvo 
 
 | requisito | como atendemos | evidência | status |
 | --- | --- | --- | --- |
-| "O projeto precisa ser construído utilizando a linguagem C#" | Solução em C# sobre .NET 10.0.405, fixado em `global.json` | global.json; `dotnet test FluxoCaixa.slnx` (18/12) | atendido |
-| "Criação de rotinas de Testes" | Testes unitários dos dois serviços passam; testes de integração existem sem execução verificada | `dotnet test FluxoCaixa.slnx` (18/12); tests/ | em andamento |
-| "Utilização de Boas práticas de engenharia de software (como Clean Code, SOLID e Design Patterns)" | Mesmo tratamento dos requisitos de Papel e Objetivo acima | docs/adr/; src/ | em andamento |
+| "O projeto precisa ser construído utilizando a linguagem C#" | Solução em C# sobre .NET 10.0.405, fixado em `global.json` | global.json; `dotnet test` (18/12) | atendido |
+| "Criação de rotinas de Testes" | Testes unitários e de integração dos dois serviços aprovados | `dotnet test` (18/12); tests/ | atendido |
+| "Utilização de Boas práticas de engenharia de software (como Clean Code, SOLID e Design Patterns)" | Mesmo tratamento dos requisitos de Papel e Objetivo acima | docs/adr/; src/ | atendido |
 | "Arquivo Readme contendo os passos detalhados para rodar a aplicação localmente, seus pré-requisitos e seu modo de funcionamento" | README com pré-requisitos, comandos executados, portas, exemplos e descrição do funcionamento | README.md | atendido |
 | "Disponibilizar o código-fonte em um repositório público no GitHub" | Publicação do repositório ao final da entrega. Ainda sem remoto configurado | pendente | pendente |
 

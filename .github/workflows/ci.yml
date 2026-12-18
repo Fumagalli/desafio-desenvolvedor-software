@@ -20,8 +20,23 @@ jobs:
       - name: Compilar
         run: dotnet build FluxoCaixa.slnx --no-restore --configuration Release
 
-      - name: Testes unitários e de integração
-        run: dotnet test FluxoCaixa.slnx --no-build --configuration Release --filter "Category!=E2E"
+      - name: Testes unitários e de integração, com cobertura
+        run: dotnet test FluxoCaixa.slnx --no-build --configuration Release --filter "Category!=E2E" --collect "XPlat Code Coverage" --results-directory TestResults
+
+      - name: Instalar ReportGenerator
+        run: dotnet tool install --global dotnet-reportgenerator-globaltool
+
+      - name: Gerar relatório de cobertura
+        run: reportgenerator -reports:"TestResults/**/coverage.cobertura.xml" -targetdir:coverage -reporttypes:"MarkdownSummaryGithub;Html;Cobertura"
+
+      - name: Resumo de cobertura
+        run: cat coverage/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Enviar relatório de cobertura
+        uses: actions/upload-artifact@v4
+        with:
+          name: cobertura
+          path: coverage
 
       - name: Testes E2E
         run: dotnet test tests/E2E --configuration Release
@@ -71,3 +86,4 @@ jobs:
       - name: Derrubar a stack
         if: always()
         run: docker compose down -v
+

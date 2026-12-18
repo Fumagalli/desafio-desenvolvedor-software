@@ -15,6 +15,15 @@ EVENTOS="/status/eventos.jsonl"
 PROJETO=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project"}}' "$(hostname)")
 COMPOSE=(docker compose -p "$PROJETO" -f /projeto/docker-compose.yml)
 
+escrever_status() {
+  jq -n --argjson replicas "$(replicas_atuais)" --argjson min "$MIN" --argjson max "$MAX" \
+    --argjson rpsPorReplica "$RPS_POR_REPLICA" --argjson filaLimite "$FILA_LIMITE" \
+    --argjson rps "$RPS" --argjson fila "$FILA" --arg decisao "$DECISAO" --arg em "$(date -Iseconds)" \
+    --slurpfile eventos "$EVENTOS" \
+    '{replicas:$replicas,replicasMin:$min,replicasMax:$max,rpsPorReplica:$rpsPorReplica,filaLimite:$filaLimite,requisicoesPorSegundo:$rps,mensagensNaFila:$fila,ultimaDecisao:$decisao,atualizadoEm:$em,eventos:($eventos|reverse|.[0:10])}' \
+    > "$STATUS.tmp" && mv "$STATUS.tmp" "$STATUS"
+}
+
 registrar() {
   local mensagem="$1"
   echo "$(date -Iseconds) $mensagem"
@@ -44,18 +53,29 @@ ATUAL=$(replicas_atuais)
 [ "$ATUAL" -lt "$MIN" ] && escalar "$MIN" && ATUAL=$MIN
 registrar "autoscaler iniciado: $ATUAL réplica(s), mínimo $MIN, máximo $MAX, $RPS_POR_REPLICA req/s por réplica, fila limite $FILA_LIMITE"
 
-ANTERIOR=$(requisicoes_totais)
-[[ "$ANTERIOR" =~ ^[0-9]+$ ]] || ANTERIOR=0
+ANTERIOR=""
 ABAIXO_DESDE=""
 DECISAO="estável"
+RPS=0
+FILA=0
 
 while sleep "$INTERVALO"; do
   TOTAL=$(requisicoes_totais)
   FILA=$(mensagens_na_fila)
   ATUAL=$(replicas_atuais)
   if ! [[ "$TOTAL" =~ ^[0-9]+$ && "$FILA" =~ ^[0-9]+$ ]]; then
+    [ -n "$ANTERIOR" ] && registrar "métrica indisponível, mantendo $ATUAL réplica(s)"
+    ANTERIOR=""
     DECISAO="métrica indisponível, mantendo $ATUAL réplica(s)"
-    registrar "$DECISAO"
+    RPS=0
+    [[ "$FILA" =~ ^[0-9]+$ ]] || FILA=0
+    escrever_status
+    continue
+  fi
+  if [ -z "$ANTERIOR" ]; then
+    ANTERIOR=$TOTAL
+    DECISAO="medindo a carga, mantendo $ATUAL réplica(s)"
+    escrever_status
     continue
   fi
   RPS=$(( (TOTAL - ANTERIOR) / INTERVALO ))
@@ -88,10 +108,5 @@ while sleep "$INTERVALO"; do
     DECISAO="estável: $RPS req/s, capacidade $CAPACIDADE, fila $FILA"
   fi
 
-  jq -n --argjson replicas "$(replicas_atuais)" --argjson min "$MIN" --argjson max "$MAX" \
-    --argjson rpsPorReplica "$RPS_POR_REPLICA" --argjson filaLimite "$FILA_LIMITE" \
-    --argjson rps "$RPS" --argjson fila "$FILA" --arg decisao "$DECISAO" --arg em "$(date -Iseconds)" \
-    --slurpfile eventos "$EVENTOS" \
-    '{replicas:$replicas,replicasMin:$min,replicasMax:$max,rpsPorReplica:$rpsPorReplica,filaLimite:$filaLimite,requisicoesPorSegundo:$rps,mensagensNaFila:$fila,ultimaDecisao:$decisao,atualizadoEm:$em,eventos:($eventos|reverse|.[0:10])}' \
-    > "$STATUS.tmp" && mv "$STATUS.tmp" "$STATUS"
+  escrever_status
 done

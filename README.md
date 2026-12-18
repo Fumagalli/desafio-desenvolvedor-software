@@ -266,12 +266,12 @@ Status: entregue. O trace de um POST está em `tests/observabilidade/trace-post-
 `POST /admin/dlq/reprocessar`, no Consolidado, devolve para a fila do consumidor as mensagens que estavam na fila de erro. A resposta é `{"movidas": N}`, com o número de mensagens movidas.
 
 ```bash
-curl -i -X POST http://localhost:8082/admin/dlq/reprocessar
+curl -i -X POST http://localhost:8082/admin/dlq/reprocessar -H "X-Api-Key: chave-local-desafio"
 ```
 
 Dois testes de integração cobrem a rota. `ReprocessamentoFilaDeErroTests` prova a movimentação: as mensagens saem da fila de erro e voltam para a fila principal. `ReprocessamentoConsolidaSaldoTests` prova a consolidação de ponta a ponta: a tabela de saldo fica indisponível, a mensagem cai na fila de erro, a tabela volta, o reprocessamento devolve 1, o saldo passa a 10,00, o reenvio do mesmo evento não soma e a fila de erro fica zerada.
 
-A rota não tem autenticação e está exposta em Production, de propósito, para a avaliação. Em uso real ela deve ser protegida ou desligada.
+A rota exige o cabeçalho `X-Api-Key`. Sem o cabeçalho, ou com valor errado, responde 401. Sem chave configurada, também responde 401. O valor vem de `ADMIN_API_KEY` no compose, com o padrão `chave-local-desafio`, só para uso local. Em uso real, a chave deve vir de um cofre de segredos, e a rota deve ter autenticação de verdade ou ser desligada.
 
 ## Requisitos não funcionais
 
@@ -466,7 +466,7 @@ As decisões técnicas, com contexto, alternativas descartadas e consequências,
 
 Estes itens não fazem parte da entrega atual.
 
-- Desligar ou proteger o Swagger UI e a rota `/admin` em produção real, com autenticação.
+- Desligar ou proteger o Swagger UI em produção real, e trocar a chave de API da rota `/admin` por autenticação de verdade, sem o valor padrão do compose.
 - Reconstrução da projeção do Consolidado a partir do histórico de eventos.
 - Cache distribuído para eliminar a divergência de até 5 s entre réplicas.
 - Teste de componente do painel (bUnit).

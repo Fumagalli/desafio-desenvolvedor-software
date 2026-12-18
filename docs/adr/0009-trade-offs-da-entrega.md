@@ -49,10 +49,11 @@ Os projetos `Lancamentos.Domain` (`src/Lancamentos.Domain/Lancamento.cs`) e `Con
 ### 6. Saúde, métricas e escopo local
 
 - Prontidão do Lançamentos: checa só o Postgres (`src/Lancamentos.Api/Program.cs`, linhas 17 a 32). Com o broker parado, o serviço continua pronto, porque aceitar lançamento não depende do RabbitMQ: o evento fica no outbox (ADR 0003). Consequência: um publicador parado com o broker fora não aparece na prontidão. Isso vai para métrica e alerta, não para o healthcheck.
-- Prontidão do Consolidado: checa o Postgres e o RabbitMQ. O check do broker é registrado pelo MassTransit com a tag `ready`, sem aparecer em `Program.cs`. Com o broker ou o Postgres parado, responde 503.
+- Prontidão do Consolidado: checa o Postgres e o RabbitMQ. O check do broker é registrado pelo MassTransit com a tag `ready`, sem aparecer em `Program.cs`. Com o broker ou o Postgres parado, responde 503. Consequência aceita: com o broker fora, a leitura de saldo também para, porque o balanceador tira a réplica de circulação. A alternativa seria separar leitura e consumo em processos distintos.
 - Nginx sem health check ativo: a versão aberta do nginx não suporta. Uma réplica caída é tirada do balanceamento só depois de uma falha de requisição (`proxy_next_upstream`).
 - `/metrics` sem autenticação, nas duas APIs. Limitação local: no gateway, o scrape cai em uma réplica por vez, por round robin. Em produção, o scrape é por réplica, com service discovery.
 - O exportador Prometheus é o pacote `OpenTelemetry.Exporter.Prometheus.AspNetCore` na versão `1.22.0-beta.1`, que é beta. Usado por ser o caminho mais curto para expor métricas no formato Prometheus, com o risco de API ainda instável.
+- O compose não inclui Prometheus. O `/metrics` fica exposto para um coletor externo; nada coleta essas métricas localmente.
 - Métricas não vão ao Jaeger: o OTLP leva só traces.
 
 ## Alternativas descartadas nesta ADR

@@ -1,0 +1,52 @@
+# ADR 0009: Trade-offs assumidos na entrega
+
+Status: Aceita, revisável com dado novo.
+
+## Contexto
+
+Algumas escolhas da entrega têm custo conhecido. Esta ADR as registra juntas, com a alternativa que ficou de fora, para que quem avaliar ou evoluir o sistema saiba o que foi decidido e o que não foi medido.
+
+## Decisões e trade-offs
+
+### 1. Linha quente por dia no saldo consolidado
+
+O consolidado grava cada evento em uma linha por dia, com `INSERT ... ON CONFLICT (data) DO UPDATE` em `src/Consolidado.Infrastructure/SaldoRepository.cs` (linhas 20 a 30). Todo lançamento do dia atualiza a mesma linha.
+
+- Consequência: as atualizações de um mesmo dia se serializam no lock da linha. Mais consumidores não aumentam a vazão desse caminho. Isso é raciocínio sobre o lock, não medição com várias instâncias consumidoras.
+- Medido: 65 lançamentos por segundo, com 100 caixas e 60 s, sem falha e com saldo fechado ao centavo (`tests/carga/resultado/caixas-ingestao-acima-50.json`).
+- Alternativa: contadores particionados por dia, por exemplo várias linhas por dia somadas na leitura, ou uma tabela de eventos com projeção assíncrona. Não foi implementada.
+
+### 2. Limitador e cache por instância
+
+O cache de saldo tem 5 s (`src/Consolidado.Api/Program.cs`, linhas 24 e 25). O limitador é `FixedWindow` com `PermitLimit = 200` por segundo (linha 31). Ambos vivem em cada instância, sem estado compartilhado.
+
+- Consequência: o limite efetivo do serviço é de 200 requisições por segundo multiplicadas pelo número de réplicas (N). Com duas réplicas, o teto teórico fica perto de 400 req/s. O cache também é por instância, então a mesma data pode aparecer com até 5 s de diferença entre réplicas.
+- Alternativa: limitador e cache distribuídos, por exemplo em Redis. Não implementados. Ver a melhoria "cache distribuído" no README.
+
+### 3. Migração no startup
+
+Cada serviço aplica as migrações do EF Core ao subir (`Program.cs` do Consolidado, linha 60, e do Lançamentos, equivalente). O pacote é EF Core 10 (`Version="10.*"`).
+
+- Consequência: com réplicas subindo ao mesmo tempo, a aplicação concorrente das migrações depende do comportamento do EF Core. Hipótese não verificada neste projeto: que o EF Core serialize a aplicação. Não há teste de subida concorrente.
+- Alternativa: aplicar as migrações em uma etapa de deploy, antes de subir as réplicas, com um bundle de migrações. Não implementada.
+
+### 4. Reprocessador da DLQ com RabbitMQ.Client cru
+
+`POST /admin/dlq/reprocessar` usa `RabbitMQ.Client` diretamente (`src/Consolidado.Infrastructure/ReprocessadorFilaDeErro.cs`). Cada chamada abre uma conexão nova (linha 16). Para cada mensagem, publica na fila principal e depois faz o ack da mensagem da fila de erro (linhas 36 a 43).
+
+- Consequência: publicar e confirmar não são atômicos. Se o processo cair entre a publicação e o ack, a mensagem pode voltar à fila principal e também continuar na fila de erro. Isso é coberto pela idempotência do consumidor (ADR 0008): o segundo recebimento não soma no saldo.
+- Consequência: uma conexão por chamada é simples e custa uma conexão a cada reprocessamento. Não é adequada a um uso frequente.
+- Alternativa: um consumidor dedicado à fila de erro, ou reaproveitar a conexão do publicador do MassTransit. Não implementada.
+
+## Alternativas descartadas nesta ADR
+
+Cada item acima traz a alternativa que ficou de fora. Nenhuma foi implementada.
+
+## Ganho
+
+- Os custos ficam explícitos, com o código que os produz.
+- Os itens medidos e os não medidos ficam separados.
+
+## Consequências
+
+- A revisão desta ADR depende de dado novo: uma medição com várias instâncias consumidoras, uma subida concorrente de réplicas ou uma queda durante o reprocessamento.

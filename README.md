@@ -429,6 +429,8 @@ As decisões técnicas, com contexto, alternativas descartadas e consequências,
 - [ADR 0006: Abordagem enxuta: ADR + TDD](docs/adr/0006-fluxo-enxuto-adr-tdd.md)
 - [ADR 0007: Um lojista por instância como premissa](docs/adr/0007-um-lojista-por-instancia.md)
 - [ADR 0008: Idempotência do consumidor por tabela de mensagens processadas](docs/adr/0008-idempotencia-do-consumidor.md)
+- [ADR 0009: Trade-offs assumidos na entrega](docs/adr/0009-trade-offs-da-entrega.md)
+- Data do lançamento: é a data local da loja, informada pelo cliente no corpo do `POST /lancamentos`. O serviço grava essa data como veio, sem recalculá-la pelo relógio do servidor, e o saldo do dia usa essa data. Consequência: um cliente com relógio errado ou fuso diferente lança no dia errado, e o serviço não valida isso.
 - Ajuste de configuração do RabbitMQ (commit `795d3ba`): o uso de CPU em repouso caiu de picos de cerca de 420% para cerca de 1%, segundo medição feita em 18/12.
 - Outbox com ReadCommitted e QueryDelay de 100 ms (commit `22e1288`): sob escrita concorrente, o isolamento RepeatableRead padrão gerava erro 40001 e travava a entrega (234 de 1000 eventos em 60 s, na medição da correção). Com a mudança, 1000 de 1000 em 6 s. Prova: `tests/Lancamentos.IntegrationTests/OutboxSobConcorrenciaTests.cs`. Trade-off: consulta ao banco a cada 100 ms com o outbox ocioso.
 
@@ -446,3 +448,7 @@ Estes itens não fazem parte da entrega atual.
 - Rotina automática para reprocessar mensagens da DLQ, sem chamada manual.
 - Política de retenção ou arquivamento da tabela de mensagens processadas (ver ADR 0008).
 - Versionamento da API.
+- Estorno por lançamento inverso: um estorno é um novo lançamento de sinal oposto, que preserva o histórico em vez de alterar o original.
+- Saldo acumulado entre dias: hoje o saldo é por dia. Um saldo acumulado exige a soma dos saldos anteriores ou uma projeção contínua.
+- Paginação por cursor: hoje a listagem usa `Skip` e `Take` (`src/Lancamentos.Infrastructure/Adaptadores.cs`, linhas 19 e 20). Com cursor, por exemplo keyset no `id` UUID v7, a página seguinte não depende do deslocamento.
+- Versão do contrato do evento: o evento `LancamentoRegistrado` (`src/FluxoCaixa.Contracts/LancamentoRegistrado.cs`) não tem campo de versão. Evolução aditiva, com campos novos opcionais, mantém compatibilidade com consumidores antigos.

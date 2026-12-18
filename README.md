@@ -123,18 +123,20 @@ docker compose --profile carga run --rm k6
 
 ## Verificação em ambiente limpo
 
-Validação feita em 18/12, às 12h31, a partir de um clone limpo do repositório, sem volumes e sem cache de imagens:
+Validação feita em 18/12, às 12h31, a partir de um `git clone` limpo da branch, sem volumes e sem cache de imagens:
 
 1. `docker compose build --no-cache --pull`: concluído em 57 s, sem erros.
 2. `docker compose up -d`, com volumes novos.
-3. Roteiro de uso: `/health` dos dois serviços respondeu 200; o painel em `http://localhost:8080`, o Swagger das duas APIs e o Jaeger em `http://localhost:16686` responderam 200; `POST /lancamentos` com crédito e débito respondeu 201; valor negativo respondeu 400; o saldo de 149,75 foi consultado pela API e pelo painel.
-4. Testes dentro de um contêiner do SDK, sem cache local da imagem:
+3. Roteiro de uso: `/health` dos dois serviços respondeu 200; o painel em `http://localhost:8080`, o Swagger das duas APIs e o Jaeger em `http://localhost:16686` responderam 200; `POST /lancamentos` com crédito de 200 e débito de 50,25 respondeu 201; valor negativo respondeu 400; o saldo de 2026-12-17, de 149,75, foi consultado pela API e pelo painel.
+4. Testes dentro de um contêiner do SDK, sem cache local da imagem. No Git Bash, o comando foi:
 
 ```bash
-docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD":/src -w /src mcr.microsoft.com/dotnet/sdk:10.0 dotnet test FluxoCaixa.slnx
+MSYS_NO_PATHCONV=1 docker run --rm -v "<pasta-do-clone>":/src -w /src -v /var/run/docker.sock:/var/run/docker.sock -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal mcr.microsoft.com/dotnet/sdk:10.0 dotnet test FluxoCaixa.slnx
 ```
 
 Resultado: 32 testes aprovados, 0 falhas.
+
+A variável `TESTCONTAINERS_HOST_OVERRIDE` é necessária no Docker Desktop. Em Linux, a hipótese é que funcione sem ela; isso não foi verificado.
 
 ## Endpoints
 

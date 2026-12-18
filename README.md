@@ -309,6 +309,8 @@ O endpoint `/metrics` não tem autenticação na API, por isso o nginx o nega co
 
 Painel em Blazor WebAssembly, servido em `http://localhost:8080`. A tela inicial mostra, para o dia escolhido, o saldo do dia (crédito, débito e saldo), a lista de lançamentos e um formulário para registrar um novo lançamento. O painel chama as APIs pelo próprio contêiner, em `/api/lancamentos/` e `/api/consolidado/`.
 
+A lista mostra 50 lançamentos por página, com o texto "Mostrando X–Y de N" numa região `aria-live` e os botões Anterior e Próxima. Os botões são calculados pelo `X-Total-Count` da API; o painel não lê o `Link`. Ao atualizar, a página atual se mantém; ao trocar de dia, a lista volta à página 1. A paginação é verificada no navegador por `tests/navegador/`, com a variável `DIA_CHEIO`, que aponta uma data com mais de 50 lançamentos (commit `0dbfb9f`).
+
 Se o saldo estiver indisponível, o painel informa que o registro de lançamentos não depende dele.
 
 Status: entregue (commit `ee64017`). A porta `8080` respondeu 200 na verificação de 18/12, com o build do commit `173cec6`.
@@ -544,7 +546,6 @@ As decisões técnicas, com contexto, alternativas descartadas e consequências,
 
 ## Melhorias futuras
 
-- Painel com paginação da lista: hoje ele mostra os primeiros 200 lançamentos do dia (o teto de página) e não avisa quando há mais; medido em 18/12, num dia com 609 lançamentos. O saldo e os totais do topo continuam corretos, porque vêm do Consolidado. A API já expõe `X-Total-Count` e `Link` para isso.
 - `X-Total-Count` e a página são lidos em duas consultas, sem snapshot comum: sob escrita concorrente, o total pode divergir em um da lista.
 
 Estes itens não fazem parte da entrega atual.

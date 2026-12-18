@@ -53,7 +53,9 @@ app.MapGet("/saldos/{data}", async (DateOnly data, ISaldoRepository repositorio,
 app.MapPost("/admin/dlq/reprocessar", async (ReprocessadorFilaDeErro reprocessador, CancellationToken cancellationToken) =>
     Results.Ok(new { movidas = await reprocessador.ReprocessarAsync(cancellationToken) }))
     .WithSummary("Devolve as mensagens da fila de erro para o consumidor")
-    .WithDescription("Operação administrativa, sem autenticação neste desafio. A idempotência evita soma em duplicidade.");
+    .WithDescription("Operação administrativa: exige o cabeçalho X-Api-Key. A idempotência evita soma em duplicidade.")
+    .ProducesProblem(StatusCodes.Status401Unauthorized)
+    .AddEndpointFilter<ChaveDeApi>();
 app.MapOpenApi();
 app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "Consolidado v1"));
 app.MapPrometheusScrapingEndpoint();

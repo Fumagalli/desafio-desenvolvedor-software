@@ -68,6 +68,7 @@ services:
       args:
         PROJECT: Consolidado.Api
     environment:
+      Admin__ApiKey: ${ADMIN_API_KEY:-chave-local-desafio}
       ConnectionStrings__Consolidado: Host=db-consolidado;Port=5432;Database=consolidado;Username=postgres;Password=postgres
       ConnectionStrings__RabbitMq: amqp://guest:guest@rabbitmq:5672
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4317

@@ -4,6 +4,7 @@ using Consolidado.Application;
 using Consolidado.Domain;
 using Consolidado.Infrastructure;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -17,7 +18,7 @@ builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document,
     document.Info.Title = "Fluxo de Caixa - Consolidado";
     return Task.CompletedTask;
 }));
-builder.Services.AddHealthChecks();
+builder.Services.AddHealthChecks().AddDbContextCheck<ConsolidadoDbContext>(tags: ["ready"]);
 
 const string PoliticaSaldos = "saldos";
 
@@ -56,6 +57,12 @@ app.MapPost("/admin/dlq/reprocessar", async (ReprocessadorFilaDeErro reprocessad
 app.MapOpenApi();
 app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "Consolidado v1"));
 app.MapHealthChecks("/health", new HealthCheckOptions { Predicate = _ => false });
+app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
+app.MapHealthChecks("/health/ready", new HealthCheckOptions
+{
+    Predicate = check => check.Tags.Contains("ready"),
+    ResultStatusCodes = { [HealthStatus.Degraded] = StatusCodes.Status503ServiceUnavailable }
+});
 
 await app.Services.AplicarMigracoesAsync();
 await app.RunAsync();

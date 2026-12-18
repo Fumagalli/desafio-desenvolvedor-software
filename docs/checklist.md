@@ -66,6 +66,17 @@ Evidências de execução ponta a ponta foram medidas em 18/12 às 11h15, salvo 
 | "A aplicação de gestão de lançamentos precisa continuar operante mesmo em caso de falha no sistema de consolidação diária" | Lançamentos grava no próprio banco e publica pelo outbox, sem chamada síncrona ao Consolidado. A fila é declarada pelo publicador, e os eventos ficam retidos sem o Consolidado | execução de 18/12 (POST 201 com Consolidado parado; saldo convergiu ao subir); docs/adr/0003; teste Evento_fica_retido_na_fila_mesmo_sem_consolidado | atendido |
 | "o sistema de consolidação chega a processar 50 chamadas por segundo, tolerando uma perda máxima de 5% dessas requisições" | Leitura a 50 req/s, com 0,00% de falha: com cache de uma data (p95 de 1,17 ms) e consultando o banco com datas variadas (p95 de 3,61 ms). OutputCache de 5 s e limitador de 200 req/s. Ingestão a 50 eventos por segundo: perda zero com fila declarada pelo publicador, ainda não medida. Com uma instância, um reinício pode estourar 5%; réplicas sem resultado versionado | `tests/carga/resultado/resumo.json`; `tests/carga/resultado/resumo-datas-variadas.json`; README, seção RNF2; docs/adr/0004 | em andamento |
 
+## Entregas adicionais
+
+Itens que não estão no enunciado. Ficam aqui para rastrear o que foi feito além do pedido.
+
+| requisito | como atendemos | evidência | status |
+| --- | --- | --- | --- |
+| Entrega adicional: painel de saldo | Painel Blazor WebAssembly em `:8080`, com saldo do dia, lançamentos e formulário de registro | src/Painel; commits `4b488a0`, `8f731db` e `173cec6`; README, seção Painel | em andamento |
+| Entrega adicional: observabilidade | OpenTelemetry nas duas APIs, com Jaeger em `:16686`. Trace do fluxo completo: pendente de verificação | commit `80aaed3`; README, seção Observabilidade | em andamento |
+| Entrega adicional: reprocessamento da fila de erro | `POST /admin/dlq/reprocessar` devolve mensagens para a fila principal. Prova só a movimentação, não a consolidação | commit `80aaed3`; tests/Consolidado.IntegrationTests/ReprocessamentoFilaDeErroTests.cs; README, seção Reprocessamento | em andamento |
+| Entrega adicional: duas réplicas do Consolidado atrás de nginx | `consolidado-api` com duas réplicas e gateway nginx em `:8082`. Números de queda ainda não versionados | docker-compose.yml; infra/nginx/consolidado.conf; README, seção RNF2 | em andamento |
+
 ## Observações
 
 | requisito | como atendemos | evidência | status |

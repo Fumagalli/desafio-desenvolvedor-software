@@ -29,6 +29,13 @@ Decisões técnicas e seus motivos estão em [docs/adr/](docs/adr/). Os requisit
 - Ingestão a 50 eventos por segundo. O requisito de perda zero nessa parte não tem medição.
 - Disponibilidade com reinício de instância. Com uma instância, um reinício pode estourar o limite de 5% (ver seção RNF2). Réplicas atrás de nginx: sem resultado versionado no momento.
 
+**Entregas adicionais (em validação)**
+
+- Painel de saldo em Blazor WebAssembly, em `http://localhost:8080`. Commits `4b488a0`, `8f731db` e `173cec6`. Verificação ponta a ponta com o compose em andamento.
+- Observabilidade com OpenTelemetry nas duas APIs, com Jaeger em `http://localhost:16686`. Commit `80aaed3`. Trace do fluxo completo: pendente de verificação.
+- Reprocessamento da fila de erro, em `POST /admin/dlq/reprocessar`. Commit `80aaed3`. Prova só a movimentação de mensagens entre filas, não a consolidação.
+- Duas réplicas do Consolidado atrás de nginx, em `http://localhost:8082`. Em validação. Os números de queda ainda não estão versionados.
+
 **Melhorias futuras** (não fazem parte da entrega): ver a seção própria no fim deste documento.
 
 ## Arquitetura
@@ -91,7 +98,9 @@ Portas expostas no host, conforme `docker-compose.yml`. Os bancos PostgreSQL nã
 | Serviço | Endereço | Observação |
 | --- | --- | --- |
 | API de Lançamentos | `http://localhost:8081` | |
-| API do Consolidado | `http://localhost:8082` | |
+| API do Consolidado | `http://localhost:8082` | balanceada entre duas réplicas por nginx |
+| Painel de saldo | `http://localhost:8080` | interface em Blazor WebAssembly |
+| Jaeger (traces) | `http://localhost:16686` | |
 | RabbitMQ (AMQP) | `localhost:5672` | |
 | Painel do RabbitMQ | `http://localhost:15672` | usuário e senha `guest` |
 
@@ -188,6 +197,36 @@ A especificação fica em `/openapi/v1.json` de cada serviço.
 
 O Swagger UI está exposto também em Production, de propósito, para facilitar a avaliação desta entrega. Em produção real ele deve ser desligado ou protegido.
 
+## Painel, observabilidade e administração
+
+### Painel de saldo
+
+Painel em Blazor WebAssembly, servido em `http://localhost:8080`. A tela inicial mostra, para o dia escolhido, o saldo do dia (crédito, débito e saldo), a lista de lançamentos e um formulário para registrar um novo lançamento. O painel chama as APIs pelo próprio contêiner, em `/api/lancamentos/` e `/api/consolidado/`.
+
+Se o saldo estiver indisponível, o painel informa que o registro de lançamentos não depende dele.
+
+Status: em validação ponta a ponta com o compose.
+
+### Observabilidade com OpenTelemetry
+
+As duas APIs exportam traces por OTLP para o Jaeger, em `http://localhost:16686`.
+
+O trace esperado do registro de um lançamento vai do `POST /lancamentos` até a gravação no outbox, a publicação no RabbitMQ e o consumo pelo Consolidado.
+
+Status: pendente de verificação. A instrumentação está no código, mas que o trace saia inteiro ainda não foi confirmado.
+
+### Reprocessamento da fila de erro
+
+`POST /admin/dlq/reprocessar`, no Consolidado, devolve para a fila do consumidor as mensagens que estavam na fila de erro. A resposta é `{"movidas": N}`, com o número de mensagens movidas.
+
+```bash
+curl -i -X POST http://localhost:8082/admin/dlq/reprocessar
+```
+
+O teste de integração `ReprocessamentoFilaDeErroTests` prova apenas a movimentação: as mensagens saem da fila de erro e voltam para a fila principal. Não prova que, depois disso, o saldo seja consolidado com sucesso.
+
+A rota não tem autenticação e está exposta em Production, de propósito, para a avaliação. Em uso real ela deve ser protegida ou desligada.
+
 ## Requisitos não funcionais
 
 **Operação mesmo com falha do consolidado (RNF1).** O registro de lançamentos grava no próprio banco e publica o evento pelo outbox. Não há chamada síncrona ao Consolidado no caminho de escrita. Detalhes na [ADR 0002](docs/adr/0002-dois-servicos-banco-por-servico.md) e na [ADR 0003](docs/adr/0003-rabbitmq-masstransit-outbox.md).
@@ -240,6 +279,7 @@ Estes itens não fazem parte da entrega atual.
 
 - Medir a ingestão a 50 eventos por segundo.
 - Desligar ou proteger o Swagger UI em produção real.
+- Proteger `/admin` e o Swagger UI com autenticação antes de qualquer uso real.
 - Reconstrução da projeção do Consolidado a partir do histórico de eventos.
 - Cache distribuído, caso o Consolidado rode em mais de uma instância.
 - Teste de carga automatizado para RNF1 e RNF2, com resultados versionados.

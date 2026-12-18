@@ -253,7 +253,7 @@ Logo depois de um lançamento, a reconciliação pode acusar `divergente` até o
 
 ## Consumindo a API
 
-- Erros seguem ProblemDetails (RFC 9457). A resposta traz `traceId`, adicionado pelo `AddProblemDetails` do framework; nenhum teste deste repositório confere esse campo. Erros de validação de campo trazem `errors`, um mapa do nome do campo para as mensagens (`src/Lancamentos.Api/DomainExceptionHandler.cs`).
+- Erros seguem ProblemDetails (RFC 9457). A resposta traz `traceId`, adicionado pelo `AddProblemDetails` do framework; nenhum teste deste repositório confere esse campo. Erros de regra de negócio trazem `errors`, um mapa do nome do campo para as mensagens (`src/Lancamentos.Api/DomainExceptionHandler.cs`). JSON malformado ou valor que não desserializa, como tipo desconhecido ou data fora de `AAAA-MM-DD`, responde 400 sem `errors`.
 - Datas: `data` é `AAAA-MM-DD`. `criadoEm` é `DateTimeOffset`, em ISO 8601 com o offset. `tipo` é texto, `Credito` ou `Debito` (`JsonStringEnumConverter` em `src/Lancamentos.Api/Program.cs`).
 - Valores monetários são números JSON com até 2 casas. O servidor não arredonda: valor com mais de 2 casas responde 400. Um cliente JavaScript deve somar em centavos inteiros, ou usar uma biblioteca decimal, porque o ponto flutuante não representa valores como 0,1 e 0,2 exatamente. Exibir o valor não tem esse problema.
 - Dia sem movimento devolve 200 com saldo zero, não 404. Essa é a decisão do projeto: saldo de dia sem lançamento é zero (`src/Consolidado.Api/Program.cs`, linha 58).

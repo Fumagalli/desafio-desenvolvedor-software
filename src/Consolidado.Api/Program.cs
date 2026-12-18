@@ -49,7 +49,7 @@ builder.Services.AddRateLimiter(options =>
 
 var app = builder.Build();
 
-app.UseForwardedHeaders();
+app.UseProxiesConfiaveis();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseRateLimiter();

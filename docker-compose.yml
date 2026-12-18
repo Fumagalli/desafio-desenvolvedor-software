@@ -46,6 +46,7 @@ services:
       args:
         PROJECT: Lancamentos.Api
     environment:
+      Proxies__Nomes: painel
       ConnectionStrings__Lancamentos: Host=db-lancamentos;Port=5432;Database=lancamentos;Username=postgres;Password=postgres
       ConnectionStrings__RabbitMq: amqp://${RABBITMQ_USER:-fluxocaixa}:${RABBITMQ_PASS:-fluxocaixa-local}@rabbitmq:5672
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4317
@@ -72,6 +73,7 @@ services:
     environment:
       Admin__ApiKey: ${ADMIN_API_KEY:-chave-local-desafio}
       Lancamentos__Url: http://lancamentos-api:8080
+      Proxies__Nomes: consolidado-gateway,painel
       ConnectionStrings__Consolidado: Host=db-consolidado;Port=5432;Database=consolidado;Username=postgres;Password=postgres
       ConnectionStrings__RabbitMq: amqp://${RABBITMQ_USER:-fluxocaixa}:${RABBITMQ_PASS:-fluxocaixa-local}@rabbitmq:5672
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4317

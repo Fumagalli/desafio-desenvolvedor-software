@@ -1,5 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Net.Sockets;
+using Lancamentos.Api;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -12,11 +14,12 @@ namespace Lancamentos.IntegrationTests;
 public sealed class LimitePorIpAtrasDoProxyTests : IAsyncLifetime
 {
     private const string Proxy = "172.22.0.9";
-    private const string ForaDaRede = "203.0.113.9";
+    private const string VizinhoNaMesmaRede = "172.22.0.1";
 
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
     private WebApplicationFactory<Program> _fabrica = null!;
     private HttpClient _cliente = null!;
+    private readonly DnsFalso _dns = new() { Painel = Proxy };
 
     public async Task InitializeAsync()
     {
@@ -26,7 +29,10 @@ public sealed class LimitePorIpAtrasDoProxyTests : IAsyncLifetime
             .UseSetting("ConnectionStrings:Lancamentos", postgres)
             .UseSetting("ConnectionStrings:RabbitMq", "amqp://guest:guest@localhost:1")
             .UseSetting("LimiteDeLancamentos:PorSegundo", "5")
-            .ConfigureTestServices(services => services.AddSingleton<IStartupFilter, IpDeConexao>()));
+            .UseSetting("Proxies:Nomes", "painel")
+            .ConfigureTestServices(services => services
+                .AddSingleton<IStartupFilter, IpDeConexao>()
+                .AddSingleton<IResolvedorDeNomes>(_dns)));
         _cliente = _fabrica.CreateClient();
     }
 
@@ -47,9 +53,9 @@ public sealed class LimitePorIpAtrasDoProxyTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Cabecalho_forjado_fora_da_rede_confiavel_e_ignorado()
+    public async Task Cabecalho_forjado_por_quem_nao_e_o_proxy_e_ignorado()
     {
-        var rajada = await Task.WhenAll(Enumerable.Range(0, 30).Select(i => EnviarAsync(ForaDaRede, $"198.51.100.{i}")));
+        var rajada = await Task.WhenAll(Enumerable.Range(0, 30).Select(i => EnviarAsync(VizinhoNaMesmaRede, $"198.51.100.{i}")));
 
         Assert.Contains(HttpStatusCode.TooManyRequests, rajada);
     }
@@ -62,6 +68,23 @@ public sealed class LimitePorIpAtrasDoProxyTests : IAsyncLifetime
         Assert.Contains(HttpStatusCode.TooManyRequests, rajada);
     }
 
+    [Fact]
+    public async Task Sem_resolver_o_nome_ninguem_e_confiavel_e_a_renovacao_recupera()
+    {
+        var proxies = _fabrica.Services.GetRequiredService<ProxiesConhecidos>();
+        _dns.Painel = null;
+        await proxies.AtualizarAsync(CancellationToken.None);
+        var semDns = await Task.WhenAll(Enumerable.Range(0, 30).Select(i => EnviarAsync(Proxy, $"198.51.100.{i}")));
+
+        _dns.Painel = "172.22.0.10";
+        await proxies.AtualizarAsync(CancellationToken.None);
+        await Task.Delay(TimeSpan.FromSeconds(1.5));
+        var renovado = await Task.WhenAll(Enumerable.Range(0, 30).Select(i => EnviarAsync("172.22.0.10", $"198.51.100.{i}")));
+
+        Assert.Contains(HttpStatusCode.TooManyRequests, semDns);
+        Assert.DoesNotContain(HttpStatusCode.TooManyRequests, renovado);
+    }
+
     private async Task<HttpStatusCode> EnviarAsync(string conexao, string encaminhadoPor)
     {
         using var requisicao = new HttpRequestMessage(HttpMethod.Post, "/lancamentos") { Content = JsonContent.Create(new { }) };
@@ -69,6 +92,16 @@ public sealed class LimitePorIpAtrasDoProxyTests : IAsyncLifetime
         requisicao.Headers.Add("X-Forwarded-For", encaminhadoPor);
         using var resposta = await _cliente.SendAsync(requisicao);
         return resposta.StatusCode;
+    }
+
+    private sealed class DnsFalso : IResolvedorDeNomes
+    {
+        public string? Painel { get; set; }
+
+        public Task<IPAddress[]> ResolverAsync(string nome, CancellationToken cancellationToken) =>
+            nome == "painel" && Painel is { } ip
+                ? Task.FromResult(new[] { IPAddress.Parse(ip) })
+                : throw new SocketException();
     }
 
     private sealed class IpDeConexao : IStartupFilter

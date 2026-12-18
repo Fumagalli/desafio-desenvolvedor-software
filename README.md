@@ -491,7 +491,10 @@ As decisões técnicas, com contexto, alternativas descartadas e consequências,
 - [ADR 0007: Um lojista por instância como premissa](docs/adr/0007-um-lojista-por-instancia.md)
 - [ADR 0008: Idempotência do consumidor por tabela de mensagens processadas](docs/adr/0008-idempotencia-do-consumidor.md)
 - [ADR 0009: Trade-offs assumidos na entrega](docs/adr/0009-trade-offs-da-entrega.md)
+- [ADR 0010: Correção de lançamentos e dias passados](docs/adr/0010-correcao-de-lancamentos-e-dias-passados.md)
 - Data do lançamento: é a data local da loja, informada pelo cliente no corpo do `POST /lancamentos`. O serviço grava essa data como veio, sem recalculá-la pelo relógio do servidor, e o saldo do dia usa essa data. Consequência: um cliente com relógio errado ou fuso diferente lança no dia errado, e o serviço não valida isso.
+- Valor sem arredondamento: valores com mais de 2 casas são rejeitados com 400, e somas em decimal com 2 casas são exatas.
+- Descrição é texto livre, sem criptografia: não deve conter dado pessoal.
 - Ajuste de configuração do RabbitMQ (commit `795d3ba`): relato do autor, sem artefato versionado, de que o uso de CPU em repouso caiu de picos de cerca de 420% para cerca de 1%.
 - Outbox com ReadCommitted e QueryDelay de 100 ms (commit `22e1288`): sob escrita concorrente, o isolamento RepeatableRead padrão gerava erro 40001 e travava a entrega (234 de 1000 eventos em 60 s, na medição da correção). Com a mudança, 1000 de 1000 em 6 s. Prova: `tests/Lancamentos.IntegrationTests/OutboxSobConcorrenciaTests.cs`. Trade-off: consulta ao banco a cada 100 ms com o outbox ocioso.
 

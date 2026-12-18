@@ -112,7 +112,7 @@ Rodar o teste de carga, com a API do Consolidado no ar. Os resultados vão para 
 docker compose --profile carga run --rm k6
 ```
 
-Pendência: a pasta `tests/carga/resultado/` precisa estar versionada, com `.gitkeep`, para o comando funcionar em um clone limpo. Sem ela, o comando falha ao gravar `resumo.json`. Pendência registrada para o coordenador.
+Pendência: a pasta `tests/carga/resultado/` precisa estar versionada, com `.gitkeep`, para o comando funcionar em um clone limpo. Sem ela, o comando falha ao gravar `resumo.json`.
 
 ## Endpoints
 

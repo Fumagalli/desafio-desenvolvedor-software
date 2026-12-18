@@ -542,6 +542,9 @@ As decisões técnicas, com contexto, alternativas descartadas e consequências,
 
 ## Melhorias futuras
 
+- Painel com paginação da lista: hoje ele mostra os primeiros 200 lançamentos do dia (o teto de página) e não avisa quando há mais; medido em 18/12, num dia com 609 lançamentos. O saldo e os totais do topo continuam corretos, porque vêm do Consolidado. A API já expõe `X-Total-Count` e `Link` para isso.
+- `X-Total-Count` e a página são lidos em duas consultas, sem snapshot comum: sob escrita concorrente, o total pode divergir em um da lista.
+
 Estes itens não fazem parte da entrega atual.
 
 - Desligar ou proteger o Swagger UI em produção real, e trocar a chave de API da rota `/admin` por autenticação de verdade, sem o valor padrão do compose.

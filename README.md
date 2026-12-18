@@ -1,6 +1,6 @@
 # Fluxo de caixa: lançamentos e saldo consolidado diário
 
-> Status: em construção. Este README é um rascunho. Os comandos de execução ficam como TODO até a equipe confirmar a implementação.
+> Status: versão para revisão. A API de Lançamentos sobe pelo Docker Compose. O serviço de Consolidado está em implementação e ainda não foi commitado.
 
 ## Visão geral
 
@@ -12,24 +12,23 @@ Decisões técnicas e seus motivos estão em [docs/adr/](docs/adr/). Os requisit
 
 ## Estado da entrega
 
-Esta seção separa o que está entregue e verificado do que está em andamento e do que é melhoria futura.
+**Verificado**
 
-**Entregue e verificado**
+- Domínio de lançamento com testes unitários. `dotnet test FluxoCaixa.slnx` aprovou todos os testes na árvore de trabalho de 18/12, incluindo os testes do Consolidado, que ainda não estão commitados.
+- API de Lançamentos no Docker Compose. `GET http://localhost:8081/health` respondeu 200 no ambiente local de 18/12.
+- Configuração do Docker Compose válida: `docker compose config` sem erros.
 
-- Domínio de lançamento: registro de crédito ou débito com validações no método fábrica `Registrar`, exceção de domínio (`DomainException`) e testes unitários (commit `8f18dc7`).
-- Decisões técnicas documentadas nas ADRs 0001 a 0008.
-- Checklist de requisitos com citação literal do enunciado.
+**Implementado, verificação ponta a ponta pendente**
 
-**Implementado no código, verificação ponta a ponta pendente**
+- Endpoints de Lançamentos (`POST /lancamentos`, `GET /lancamentos/{id}`, `GET /lancamentos?data=`). Código commitado (`6cf1db1`). Os exemplos deste README foram conferidos contra o código, mas não executados contra o ambiente em uso.
+- Persistência em PostgreSQL com outbox (`6cf1db1`). A publicação no RabbitMQ e o consumo pelo Consolidado não foram verificados ponta a ponta.
+- Serviço de Consolidado (`src/Consolidado.*`, `tests/Consolidado.Tests`): `GET /saldos/{data}` e consumo de eventos. Código não commitado.
+- Script de carga k6 (`tests/carga/saldo-50rps.js`, commit `b5a88f4`). Não executado.
 
-- API de Lançamentos: `POST /lancamentos`, `GET /lancamentos/{id}`, `GET /lancamentos?data=`, `GET /health`.
-- Persistência em PostgreSQL com outbox e publicação no RabbitMQ.
+**Planejado**
 
-**Planejado, ainda não entregue**
-
-- Serviço de Consolidado: consumo de eventos, projeção do saldo diário, consulta com OutputCache e limitador de taxa.
-- Teste de carga com k6 para os requisitos não funcionais.
-- Docker Compose com todos os serviços.
+- Execução do teste de carga com resultado medido, registrado em `tests/carga/resultado/`.
+- Verificação ponta a ponta da stack completa, incluindo o fluxo lançamento, outbox, RabbitMQ e saldo consolidado.
 
 **Melhorias futuras** (não fazem parte da entrega): ver a seção própria no fim deste documento.
 
@@ -48,17 +47,17 @@ C4Container
         ContainerDb(db_lanc, "Banco de Lançamentos", "PostgreSQL", "Lançamentos e outbox")
         Container(worker, "Publicador do outbox", "MassTransit", "Publica eventos pendentes no broker")
         ContainerQueue(broker, "Broker de mensagens", "RabbitMQ", "Fila de eventos de lançamento")
-        Container(consolidado, "Consolidado", "ASP.NET Core (.NET 10), planejado", "Consome eventos e serve o saldo diário")
+        Container(consolidado, "Consolidado", "ASP.NET Core (.NET 10), em implementação", "Consome eventos e serve o saldo diário")
         ContainerDb(db_cons, "Banco do Consolidado", "PostgreSQL", "Projeção do saldo por dia")
     }
 
-    Rel(lojista, api_lanc, "Registra e consulta lançamentos", "HTTPS/JSON")
+    Rel(lojista, api_lanc, "Registra e consulta lançamentos", "HTTP/JSON")
     Rel(api_lanc, db_lanc, "Grava lançamento e outbox na mesma transação")
     Rel(worker, db_lanc, "Lê outbox pendente")
     Rel(worker, broker, "Publica evento de lançamento")
     Rel(broker, consolidado, "Entrega evento de lançamento")
     Rel(consolidado, db_cons, "Atualiza saldo do dia")
-    Rel(lojista, consolidado, "Consulta saldo diário", "HTTPS/JSON")
+    Rel(lojista, consolidado, "Consulta saldo diário", "HTTP/JSON")
 ```
 
 ### Fluxo de lançamento
@@ -77,42 +76,111 @@ Se o Consolidado estiver fora do ar, as mensagens permanecem na fila e o registr
 
 ## Pré-requisitos
 
-- .NET SDK 10 (ver [ADR 0001](docs/adr/0001-dotnet-10.md))
-- Docker e Docker Compose, para subir PostgreSQL e RabbitMQ
-- TODO: versões exatas e ferramentas adicionais, confirmadas pela equipe
+- .NET SDK 10.0.405, fixado em `global.json` (ver [ADR 0001](docs/adr/0001-dotnet-10.md)), para rodar os testes fora do contêiner.
+- Docker com Docker Compose. Verificado com Docker 29 e Docker Compose v5.
 
 ## Como rodar
+
+Subir toda a stack, com as imagens reconstruídas:
 
 ```bash
 docker compose up --build
 ```
 
-As portas de cada serviço serão confirmadas após a publicação do `docker-compose.yml`. TODO: incluir a URL base da API e a porta do RabbitMQ.
+Portas expostas no host, conforme `docker-compose.yml`:
 
-Execução da suíte de testes: TODO, confirmar o comando (`dotnet test` na raiz da solução) após a verificação do Coder.
+| Serviço | Endereço | Observação |
+| --- | --- | --- |
+| API de Lançamentos | `http://localhost:8081` | |
+| API do Consolidado | `http://localhost:8082` | |
+| RabbitMQ (AMQP) | `localhost:5672` | |
+| Painel do RabbitMQ | `http://localhost:15672` | usuário e senha `guest` |
+| PostgreSQL de Lançamentos | `localhost:5432` | usuário `postgres`, senha `postgres` |
+| PostgreSQL do Consolidado | `localhost:5433` | usuário `postgres`, senha `postgres` |
+
+As credenciais são de desenvolvimento local e estão no `docker-compose.yml`.
+
+Rodar a suíte de testes, na raiz do repositório:
+
+```bash
+dotnet test FluxoCaixa.slnx
+```
+
+Rodar o teste de carga, com a API do Consolidado no ar. Os resultados vão para `tests/carga/resultado/`:
+
+```bash
+docker compose --profile carga run --rm k6
+```
+
+TODO: confirmar na primeira execução se a pasta `tests/carga/resultado/` precisa existir antes do comando.
 
 ## Endpoints
 
-Lançamentos (implementado no código; verificação ponta a ponta pendente):
+### Lançamentos
 
-| Método | Rota | Descrição |
-| --- | --- | --- |
-| `POST` | `/lancamentos` | Registra um crédito ou débito |
-| `GET` | `/lancamentos/{id}` | Consulta um lançamento pelo identificador |
-| `GET` | `/lancamentos?data=AAAA-MM-DD&pagina=1&tamanho=50` | Lista os lançamentos de uma data, paginados |
-| `GET` | `/health` | Verifica se o serviço está ativo |
+Contrato: `POST /lancamentos` recebe `tipo` (`Credito` ou `Debito`), `valor` (decimal positivo, com no máximo 2 casas), `data` (`AAAA-MM-DD`) e `descricao` (opcional, até 200 caracteres).
 
-Consolidado (planejado): consulta do saldo diário. Contrato a definir com a implementação.
+Registrar um crédito:
 
-TODO: incluir exemplos de requisição e resposta confirmados pela equipe.
+```bash
+curl -i -X POST http://localhost:8081/lancamentos \
+  -H "Content-Type: application/json" \
+  -d '{"tipo":"Credito","valor":150.75,"data":"2026-12-18","descricao":"Venda balcão"}'
+```
+
+Resposta esperada: `201 Created`, com o cabeçalho `Location: /lancamentos/{id}` e o corpo `{"id", "tipo", "valor", "data", "descricao", "criadoEm"}`.
+
+Consultar um lançamento pelo identificador:
+
+```bash
+curl -i http://localhost:8081/lancamentos/{id}
+```
+
+Listar os lançamentos de uma data, paginados (`tamanho` vai de 1 a 200):
+
+```bash
+curl "http://localhost:8081/lancamentos?data=2026-12-18&pagina=1&tamanho=50"
+```
+
+Verificar se o serviço está ativo:
+
+```bash
+curl -i http://localhost:8081/health
+```
+
+Os exemplos foram conferidos contra o código do endpoint. Não foram executados contra o ambiente em uso, para não gravar lançamentos nele.
+
+### Consolidado
+
+`GET /saldos/{data}` devolve o saldo consolidado do dia. Dia sem movimento devolve saldo zero.
+
+```bash
+curl -i http://localhost:8082/saldos/2026-12-18
+```
+
+Formato da resposta, conforme o código do domínio: `{"data", "totalCreditos", "totalDebitos", "saldo"}`. O endpoint ainda não foi commitado nem executado contra o ambiente.
 
 ## Requisitos não funcionais
 
-**Operação mesmo com falha do consolidado (RNF1).** O registro de lançamentos grava no próprio banco e publica o evento pelo outbox. Não há chamada síncrona ao Consolidado no caminho de escrita. Detalhes na [ADR 0002](docs/adr/0002-dois-servicos-banco-por-servico.md) e na [ADR 0003](docs/adr/0003-rabbitmq-masstransit-outbox.md).
+**Operação mesmo com falha do consolidado (RNF1).** O registro de lançamentos grava no próprio banco e publica o evento pelo outbox. Não há chamada síncrona ao Consolidado no caminho de escrita. Detalhes na [ADR 0002](docs/adr/0002-dois-servicos-banco-por-servico.md) e na [ADR 0003](docs/adr/0003-rabbitmq-masstransit-outbox.md). Status: não verificado ponta a ponta.
 
-**Volume de 50 por segundo com perda máxima de 5% (RNF2).** Os 5% de tolerância valem só para requisições HTTP de leitura do saldo a 50 req/s, medidas com k6 (limiar `http_req_failed < 0.05`). Eventos de ingestão têm perda zero, com fila, retry e fila de mensagens mortas (DLQ). O saldo é lido de uma projeção pré-calculada, com OutputCache de 5 segundos e limitador de 200 req/s com fila. O 429 do limitador é contabilizado como perda acima da capacidade. A ingestão é idempotente por `INSERT ... ON CONFLICT (lancamento_id) DO NOTHING` (ADR 0008). Detalhes na [ADR 0004](docs/adr/0004-consolidado-projecao-e-cache.md).
+**Volume de 50 por segundo com perda máxima de 5% (RNF2).** Os 5% de tolerância valem só para requisições HTTP de leitura do saldo a 50 req/s. Eventos de ingestão têm perda zero, com fila, retry e fila de mensagens mortas (DLQ). O saldo é lido de uma projeção pré-calculada, com OutputCache de 5 segundos e limitador de 200 req/s com fila. O 429 do limitador é contabilizado como perda acima da capacidade. A ingestão é idempotente por `INSERT ... ON CONFLICT (lancamento_id) DO NOTHING` (ADR 0008). Detalhes na [ADR 0004](docs/adr/0004-consolidado-projecao-e-cache.md).
 
-Status: as duas metas dependem de teste de carga, que ainda não foi executado. Nenhum resultado medido é apresentado aqui até haver execução registrada.
+O script `tests/carga/saldo-50rps.js` aplica o limiar `http_req_failed < 0.05` e `p(95) < 500 ms` a 50 req/s durante 60 segundos.
+
+Roteiro para verificar a operação com o Consolidado fora do ar (RNF1). Ainda não executado:
+
+```bash
+docker compose stop consolidado-api
+curl -i -X POST http://localhost:8081/lancamentos -H "Content-Type: application/json" \
+  -d '{"tipo":"Debito","valor":10.00,"data":"2026-12-18","descricao":"Teste RNF1"}'
+docker compose start consolidado-api
+curl -i http://localhost:8082/saldos/2026-12-18
+```
+
+Resultado esperado: o POST responde `201 Created` com o Consolidado parado, e o saldo converge após o Consolidado voltar. Esse resultado precisa ser registrado antes de ser tratado como comprovado.
+
+Resultado medido: **não medido**. Nenhum número de carga é apresentado aqui até a execução. Quando o k6 rodar, este bloco recebe os valores de req/s, `http_req_failed`, p95 e o caminho do resumo, `tests/carga/resultado/resumo.json`.
 
 ## Decisões
 
@@ -128,6 +196,8 @@ As decisões técnicas, com contexto, alternativas descartadas e consequências,
 - [ADR 0008: Idempotência do consumidor por tabela de mensagens processadas](docs/adr/0008-idempotencia-do-consumidor.md)
 
 ## Melhorias futuras
+
+Estas itens não fazem parte da entrega atual.
 
 - Reconstrução da projeção do Consolidado a partir do histórico de eventos.
 - Cache distribuído, caso o Consolidado rode em mais de uma instância.

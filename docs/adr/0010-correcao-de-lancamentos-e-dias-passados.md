@@ -11,7 +11,7 @@ O consolidado é uma projeção: cada evento `LancamentoRegistrado` atualiza o s
 ## Decisão
 
 - Não há fechamento de dia nesta versão. Um dia aceita lançamento enquanto a data estiver na janela de aceitação.
-- A janela de data aceita é de D-365 a D+1, em relação à data do servidor. Registro fora dessa janela deve responder 400. A janela está decidida, e a implementação ainda não entrou nesta branch, então o comportamento não é verificado aqui.
+- A data aceita fica entre 365 dias atrás e 1 dia à frente, em UTC, em relação à data do servidor. A regra está em `src/Lancamentos.Domain/Lancamento.cs`, nas constantes `DiasRetroativosMaximos` (365) e `DiasFuturosMaximos` (1), no commit `d0e712a`. Registro fora dessa janela responde 400, com a mensagem "Data deve estar entre 365 dias atrás e 1 dia à frente, em UTC." Os testes de domínio estão em `tests/Lancamentos.Domain.Tests/LancamentoTests.cs`.
 - A correção de um lançamento já registrado é feita por novo lançamento de compensação, o estorno. Ele não altera nem apaga o original. O estorno fica em melhorias futuras, e não existe nesta versão.
 
 ## Alternativas descartadas nesta ADR
@@ -21,7 +21,7 @@ O consolidado é uma projeção: cada evento `LancamentoRegistrado` atualiza o s
 
 ## Consequências
 
-- Um lançamento em D-365 altera o saldo de D-365 no consolidado. Não há aviso de que o dia já passou, então quem consulta um saldo antigo pode vê-lo mudar.
+- Um lançamento com data de 365 dias atrás altera o saldo desse dia no consolidado. Não há aviso de que o dia já passou, então quem consulta um saldo antigo pode vê-lo mudar.
 - Sem fechamento, não há prova de que um dia estava fechado quando foi consultado. A auditoria de correções depende dos próprios lançamentos e de seus estornos.
-- A janela de D-365 a D+1 limita o dano de um erro de data, mas não o elimina dentro dela.
+- A janela de 365 dias atrás a 1 dia à frente limita o dano de um erro de data, mas não o elimina dentro dela.
 - A reconciliação (README, seção Consolidado) detecta divergência entre o saldo e os lançamentos do dia consultado, então um lançamento retroativo aparece nela.

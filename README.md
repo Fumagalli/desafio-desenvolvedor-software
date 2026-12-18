@@ -264,6 +264,40 @@ Para reproduzir, rodar `tests/carga/queda.sh <replicas> <arquivo-de-resumo>` em 
 
 A ingestão a 50 eventos por segundo não foi medida.
 
+## Capacidade e quando escalar
+
+Medição de leitura com datas variadas, que consulta o banco a cada requisição. Duas réplicas do Consolidado atrás de nginx, 30 s por patamar, com o gerador de carga na mesma máquina. Resultados em `tests/carga/resultado/capacidade-<rate>.json`, no commit `752230d`.
+
+| req/s | requisições | falha | p95 | tipo de falha |
+| --- | --- | --- | --- | --- |
+| 100 | 2986 | 0,00% | 4,63 ms | - |
+| 150 | 4501 | 0,00% | 3,58 ms | - |
+| 200 | 6001 | 0,00% | 3,16 ms | - |
+| 300 | 9001 | 0,00% | 3,17 ms | - |
+| 400 | 11819 | 2,35% | 458,43 ms | 429 |
+| 600 | 17789 | 34,39% | 669,06 ms | 429 |
+
+As falhas em 400 e 600 req/s são todas 429: os checks `status 429` dos arquivos batem com o número de falhas, e não há 5xx nem resposta vazia.
+
+A meta do desafio é 50 req/s. Até 300 req/s não houve falha, e o p95 ficou abaixo de 5 ms. Acima disso, o sistema devolve 429 de propósito, em vez de degradar para todas as requisições.
+
+O teto vem do limitador configurado por instância: 200 requisições por segundo, com fila de 100 (`src/Consolidado.Api/Program.cs`, linhas 29 a 33). Com duas réplicas, o teto teórico fica perto de 400 req/s, e a falha começa nessa faixa. Esse teto é do limitador, não de um limite de hardware medido: a CPU não foi registrada nesta medição.
+
+Quando escalar:
+
+1. Horizontal: mais réplicas, com `docker compose up -d --scale consolidado-api=N`. O teto sobe com o número de réplicas, na ordem de 200 req/s por réplica, porque o cache e o limitador são locais a cada instância.
+2. Ajustar o limite do limitador só com medição de CPU e do pool de conexões do Postgres.
+3. Vertical, se o Postgres do Consolidado virar o gargalo. A leitura é por chave primária; com datas variadas, cada requisição consulta o banco, como medido acima.
+
+Para reproduzir um patamar:
+
+```bash
+docker compose --profile carga run --rm --no-deps -e DATAS_VARIADAS=1 -e RATE=400 -e DURACAO=30s -e MAX_VUS=400 k6 \
+  run --summary-export=/scripts/resultado/capacidade-400.json /scripts/saldo-50rps.js
+```
+
+Ressalva: a medição foi feita numa máquina de desenvolvimento, com o gerador de carga no mesmo host. Produção pede medição no ambiente-alvo.
+
 ## Decisões
 
 As decisões técnicas, com contexto, alternativas descartadas e consequências, estão em [docs/adr/](docs/adr/):

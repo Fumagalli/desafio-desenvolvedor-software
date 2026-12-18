@@ -1,0 +1,154 @@
+{
+    "metrics": {
+        "http_req_failed{operacao:lancar}": {
+            "passes": 0,
+            "fails": 452,
+            "thresholds": {
+                "rate==0": false
+            },
+            "value": 0
+        },
+        "http_req_receiving": {
+            "avg": 0.18104400294985268,
+            "min": 0.023016,
+            "med": 0.13021349999999998,
+            "max": 5.54849,
+            "p(90)": 0.18194500000000002,
+            "p(95)": 0.21501825
+        },
+        "data_received": {
+            "rate": 82832.08988505279,
+            "count": 3951376
+        },
+        "centavos_credito_aceitos": {
+            "count": 13076882,
+            "rate": 274128.6744769996
+        },
+        "iterations": {
+            "count": 452,
+            "rate": 9.475206770513324
+        },
+        "vus_max": {
+            "value": 20,
+            "min": 20,
+            "max": 20
+        },
+        "http_req_duration{expected_response:true}": {
+            "med": 2.1464809999999996,
+            "max": 468.931479,
+            "p(90)": 5.08134,
+            "p(95)": 5.72442775,
+            "avg": 10.52716971533923,
+            "min": 0.772138
+        },
+        "data_sent": {
+            "count": 192521,
+            "rate": 4035.7882359867162
+        },
+        "checks": {
+            "passes": 452,
+            "fails": 0,
+            "value": 1
+        },
+        "http_reqs": {
+            "count": 1356,
+            "rate": 28.425620311539973
+        },
+        "iteration_duration": {
+            "avg": 2048.7404016349565,
+            "min": 1014.571786,
+            "med": 2023.9546075,
+            "max": 3503.794406,
+            "p(90)": 2869.2930802,
+            "p(95)": 2965.8829898
+        },
+        "http_req_sending": {
+            "max": 1.109476,
+            "p(90)": 0.061425,
+            "p(95)": 0.07058275,
+            "avg": 0.035867996312684364,
+            "min": 0.007294,
+            "med": 0.0165975
+        },
+        "http_req_duration": {
+            "p(95)": 5.72442775,
+            "avg": 10.52716971533923,
+            "min": 0.772138,
+            "med": 2.1464809999999996,
+            "max": 468.931479,
+            "p(90)": 5.08134
+        },
+        "http_req_failed": {
+            "passes": 0,
+            "fails": 1356,
+            "value": 0
+        },
+        "http_req_connecting": {
+            "med": 0,
+            "max": 1.967255,
+            "p(90)": 0,
+            "p(95)": 0,
+            "avg": 0.023595807522123893,
+            "min": 0
+        },
+        "http_req_blocked": {
+            "avg": 0.09323025073746319,
+            "min": 0.002946,
+            "med": 0.0057515,
+            "max": 4.425708,
+            "p(90)": 0.008466000000000001,
+            "p(95)": 0.01003925
+        },
+        "http_req_tls_handshaking": {
+            "med": 0,
+            "max": 0,
+            "p(90)": 0,
+            "p(95)": 0,
+            "avg": 0,
+            "min": 0
+        },
+        "centavos_debito_aceitos": {
+            "count": 9321696,
+            "rate": 195409.28551298004
+        },
+        "vus": {
+            "value": 4,
+            "min": 4,
+            "max": 20
+        },
+        "http_req_waiting": {
+            "max": 464.398942,
+            "p(90)": 4.899287,
+            "p(95)": 5.52048625,
+            "avg": 10.310257716076693,
+            "min": 0.6453,
+            "med": 1.9772395
+        },
+        "http_req_duration{operacao:lancar}": {
+            "min": 3.514158,
+            "med": 4.6429105,
+            "max": 468.931479,
+            "p(90)": 5.681870600000001,
+            "p(95)": 6.880170849999994,
+            "avg": 25.191240776548693,
+            "thresholds": {
+                "p(95)<500": false
+            }
+        }
+    },
+    "root_group": {
+        "name": "",
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {},
+        "checks": {
+            "lançamento 201": {
+                "name": "lançamento 201",
+                "path": "::lançamento 201",
+                "id": "9f8cadecb0a2d047c6e3b68bea97a274",
+                "passes": 452,
+                "fails": 0
+            }
+        }
+    }
+}

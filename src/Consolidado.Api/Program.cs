@@ -56,6 +56,7 @@ app.MapPost("/admin/dlq/reprocessar", async (ReprocessadorFilaDeErro reprocessad
     .WithDescription("Operação administrativa, sem autenticação neste desafio. A idempotência evita soma em duplicidade.");
 app.MapOpenApi();
 app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "Consolidado v1"));
+app.MapPrometheusScrapingEndpoint();
 app.MapHealthChecks("/health", new HealthCheckOptions { Predicate = _ => false });
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
 app.MapHealthChecks("/health/ready", new HealthCheckOptions

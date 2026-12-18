@@ -1,0 +1,11 @@
+{
+  "name": "painel-navegador",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "verificar": "node painel.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

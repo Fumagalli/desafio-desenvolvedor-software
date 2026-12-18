@@ -1,0 +1,30 @@
+{
+  "base": "http://localhost:28080",
+  "dia": "2026-12-06",
+  "executadoEm": "2026-12-18T22:20:00.123Z",
+  "verificacoes": [
+    {
+      "nome": "teto recusado sem enviar",
+      "ok": true,
+      "detalhe": {
+        "postsEnviados": 0,
+        "mensagemExibida": true
+      }
+    },
+    {
+      "nome": "origem painel no corpo do POST",
+      "ok": true,
+      "detalhe": {
+        "origem": "painel"
+      }
+    },
+    {
+      "nome": "descrição com HTML exibida como texto e sem execução",
+      "ok": true,
+      "detalhe": {
+        "exibidaComoTexto": true,
+        "execucoes": 0
+      }
+    }
+  ]
+}

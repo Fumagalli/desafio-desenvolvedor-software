@@ -17,6 +17,7 @@ public sealed record LancamentoResponse(Guid Id, TipoLancamento Tipo, decimal Va
 
 internal static class LancamentoEndpoints
 {
+    public const string PoliticaDeRegistro = "registro";
     private const int TamanhoMaximoPagina = 200;
 
     public static void MapLancamentos(this IEndpointRouteBuilder app)
@@ -37,6 +38,8 @@ internal static class LancamentoEndpoints
             .WithDescription("Tipo Credito ou Debito, valor positivo com até 2 casas, data yyyy-MM-dd e descrição opcional de até 200 caracteres. Com o cabeçalho Idempotency-Key, repetir o mesmo corpo devolve o mesmo lançamento; corpo diferente devolve 422.")
             .Produces<LancamentoResponse>(StatusCodes.Status201Created)
             .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
+            .RequireRateLimiting(PoliticaDeRegistro)
             .ProducesProblem(StatusCodes.Status422UnprocessableEntity)
             .AddOpenApiOperationTransformer((operation, _, _) =>
             {

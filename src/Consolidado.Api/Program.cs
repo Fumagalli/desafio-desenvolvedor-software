@@ -1,4 +1,5 @@
 using System.Threading.RateLimiting;
+using Consolidado.Api;
 using Consolidado.Application;
 using Consolidado.Domain;
 using Consolidado.Infrastructure;
@@ -6,6 +7,8 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.AddObservabilidade();
 
 builder.Services.AddInfraestrutura(builder.Configuration);
 builder.Services.AddProblemDetails();
@@ -46,6 +49,10 @@ app.MapGet("/saldos/{data}", async (DateOnly data, ISaldoRepository repositorio,
     .ProducesProblem(StatusCodes.Status429TooManyRequests)
     .RequireRateLimiting(PoliticaSaldos)
     .CacheOutput(PoliticaSaldos);
+app.MapPost("/admin/dlq/reprocessar", async (ReprocessadorFilaDeErro reprocessador, CancellationToken cancellationToken) =>
+    Results.Ok(new { movidas = await reprocessador.ReprocessarAsync(cancellationToken) }))
+    .WithSummary("Devolve as mensagens da fila de erro para o consumidor")
+    .WithDescription("Operação administrativa, sem autenticação neste desafio. A idempotência evita soma em duplicidade.");
 app.MapOpenApi();
 app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "Consolidado v1"));
 app.MapHealthChecks("/health", new HealthCheckOptions { Predicate = _ => false });

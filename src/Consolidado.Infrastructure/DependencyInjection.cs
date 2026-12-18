@@ -15,6 +15,7 @@ public static class DependencyInjection
             options.UseNpgsql(configuration.GetConnectionString("Consolidado")));
         services.AddScoped<ISaldoRepository, SaldoRepository>();
         services.AddScoped<AplicarLancamentoHandler>();
+        services.AddSingleton<ReprocessadorFilaDeErro>();
 
         services.AddMassTransit(bus =>
         {

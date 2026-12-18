@@ -89,7 +89,7 @@ internal static class LancamentoEndpoints
         grupo.MapGet("/", async (DateOnly data, HttpResponse resposta, ILancamentoRepository repositorio, CancellationToken cancellationToken, int pagina = 1, int tamanho = 50) =>
         {
             if (pagina < 1)
-                return Results.ValidationProblem(new Dictionary<string, string[]> { ["pagina"] = ["Pagina começa em 1."] });
+                return Results.ValidationProblem(new Dictionary<string, string[]> { ["pagina"] = ["Página começa em 1."] });
 
             if (tamanho is < 1 or > TamanhoMaximoPagina)
                 return Results.ValidationProblem(new Dictionary<string, string[]> { ["tamanho"] = [$"Tamanho deve estar entre 1 e {TamanhoMaximoPagina}."] });

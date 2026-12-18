@@ -88,6 +88,23 @@ public sealed class IdempotenciaTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Descricao_com_barra_nao_se_confunde_com_a_origem()
+    {
+        using var primeira = await _cliente.SendAsync(Requisicao("venda-5", new { tipo = "Credito", valor = 1m, data = Data, descricao = "venda|painel" }));
+        using var diferente = await _cliente.SendAsync(Requisicao("venda-5", new { tipo = "Credito", valor = 1m, data = Data, descricao = "venda", origem = "painel" }));
+
+        Assert.Equal(HttpStatusCode.Created, primeira.StatusCode);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, diferente.StatusCode);
+    }
+
+    private static HttpRequestMessage Requisicao(string chave, object corpo)
+    {
+        var requisicao = new HttpRequestMessage(HttpMethod.Post, "/lancamentos") { Content = JsonContent.Create(corpo) };
+        requisicao.Headers.Add("Idempotency-Key", chave);
+        return requisicao;
+    }
+
+    [Fact]
     public async Task Sem_chave_cada_requisicao_cria_um_lancamento()
     {
         using var primeira = await EnviarAsync(null, 10m);

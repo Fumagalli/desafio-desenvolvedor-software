@@ -1,3 +1,5 @@
+using DotNet.Testcontainers.Builders;
+using System.Text.Json;
 using System.Diagnostics;
 using System.Globalization;
 using System.Net.Http.Json;
@@ -7,6 +9,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using OpenTelemetry.Trace;
 using Testcontainers.PostgreSql;
+using Testcontainers.RabbitMq;
 
 namespace Lancamentos.IntegrationTests;
 
@@ -50,6 +53,51 @@ public sealed class ObservabilidadeDoOutboxTests : IAsyncLifetime
 
         Assert.NotEmpty(sql);
         Assert.DoesNotContain(sql, span => span.ParentSpanId == default);
+    }
+
+    [Fact]
+    public async Task Consultas_do_outbox_com_broker_no_ar_nao_chegam_ao_coletor_como_traces()
+    {
+        await using var rabbit = new RabbitMqBuilder("rabbitmq:4-management-alpine")
+            .WithUsername("guest")
+            .WithPassword("guest")
+            .Build();
+        await using var jaeger = new ContainerBuilder("jaegertracing/jaeger:2.13.0")
+            .WithPortBinding(4317, true)
+            .WithPortBinding(16686, true)
+            .WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(http => http.ForPort(16686)))
+            .Build();
+        await Task.WhenAll(rabbit.StartAsync(), jaeger.StartAsync());
+        var conexao = rabbit.GetConnectionString();
+        var postgres = _postgres.GetConnectionString();
+        var coletor = $"http://{jaeger.Hostname}:{jaeger.GetMappedPublicPort(4317)}";
+        await using var fabrica = new WebApplicationFactory<Program>().WithWebHostBuilder(builder => builder
+            .UseSetting("ConnectionStrings:Lancamentos", postgres)
+            .UseSetting("ConnectionStrings:RabbitMq", conexao)
+            .UseSetting("OTEL_EXPORTER_OTLP_ENDPOINT", coletor));
+        using var cliente = fabrica.CreateClient();
+        (await cliente.PostAsJsonAsync("/lancamentos", new { tipo = "Credito", valor = 1m, data = "2026-12-18" }))
+            .EnsureSuccessStatusCode();
+        await Task.Delay(TimeSpan.FromSeconds(12));
+        using var consulta = new HttpClient();
+
+        var traces = (await consulta.GetFromJsonAsync<JsonElement>(
+            $"http://{jaeger.Hostname}:{jaeger.GetMappedPublicPort(16686)}/api/traces?service=lancamentos-api&limit=1000&lookback=1h"))
+            .GetProperty("data").EnumerateArray().ToList();
+        var raizesSql = traces.Sum(RaizesSql);
+
+        Assert.NotEmpty(traces);
+        Assert.True(raizesSql == 0, $"{raizesSql} raízes SQL em {traces.Count} traces");
+    }
+
+    private static int RaizesSql(JsonElement trace)
+    {
+        var spans = trace.GetProperty("spans").EnumerateArray().ToList();
+        var ids = spans.Select(span => span.GetProperty("spanID").GetString()).ToHashSet();
+
+        return spans.Count(span =>
+            span.GetProperty("operationName").GetString() == "postgresql"
+            && !span.GetProperty("references").EnumerateArray().Any(referencia => ids.Contains(referencia.GetProperty("spanID").GetString())));
     }
 
     [Fact]

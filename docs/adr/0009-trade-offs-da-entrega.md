@@ -66,6 +66,13 @@ Os projetos `Lancamentos.Domain` (`src/Lancamentos.Domain/Lancamento.cs`) e `Con
 - Consequência: a chave tem escopo global, porque não há identidade de cliente: a chave é a chave primária de `chaves_idempotencia` (`src/Lancamentos.Infrastructure/LancamentosDbContext.cs`, linha 51), e a busca usa só o valor. Dois clientes com a mesma chave colidem, e um deles recebe 422 ou a resposta do outro. Com autenticação, o escopo passaria a ser por cliente.
 - Consequência: uma chave reaproveitada depois de muito tempo continua devolvendo o lançamento original. Isso é o comportamento esperado do reenvio, mas significa que a chave não pode ser reutilizada para outra operação.
 
+### 8. Traces só de operação de negócio; varredura do outbox vira métrica
+
+Consultas SQL sem atividade pai não são mais gravadas como trace (`src/Lancamentos.Api/DescartaSqlSemPai.cs`). A varredura periódica do outbox geraria um trace a cada ciclo, sem valor para investigar um lançamento. O estado do outbox passa a ser medido por `outbox_pendentes` e `outbox_idade_mais_antiga_segundos` (`src/Lancamentos.Infrastructure/MetricasDoOutbox.cs`).
+
+- Consequência: o trace de um lançamento mostra só a operação de negócio. Um evento parado aparece na métrica de idade, e não num trace.
+- Hipótese não verificada: o ajuste funciona no Jaeger. Testes com exportador em memória o cobrem (`tests/Lancamentos.IntegrationTests/ObservabilidadeDoOutboxTests.cs`); a conferência no Jaeger não foi feita.
+
 ## Alternativas descartadas nesta ADR
 
 Cada item acima traz a alternativa que ficou de fora. Nenhuma foi implementada.

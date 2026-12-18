@@ -10,7 +10,7 @@ namespace Lancamentos.IntegrationTests;
 
 public sealed class IdempotenciaTests : IAsyncLifetime
 {
-    private const string Data = "2026-12-18";
+    private static readonly string Data = DateOnly.FromDateTime(DateTime.UtcNow).ToString("yyyy-MM-dd");
 
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
     private readonly RabbitMqContainer _rabbit = new RabbitMqBuilder("rabbitmq:4-management-alpine")

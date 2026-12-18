@@ -1,4 +1,5 @@
 using FluxoCaixa.Contracts;
+using System.Globalization;
 using System.Text.Json.Nodes;
 using Lancamentos.Application;
 using Lancamentos.Domain;
@@ -17,6 +18,7 @@ public sealed record LancamentoResponse(Guid Id, TipoLancamento Tipo, decimal Va
 
 internal static class LancamentoEndpoints
 {
+    public const string PoliticaDeRegistro = "registro";
     private const int TamanhoMaximoPagina = 200;
 
     public static void MapLancamentos(this IEndpointRouteBuilder app)
@@ -34,16 +36,23 @@ internal static class LancamentoEndpoints
             return Results.Created($"/lancamentos/{lancamento.Id}", LancamentoResponse.De(lancamento));
         })
             .WithSummary("Registra um crédito ou débito")
-            .WithDescription("Tipo Credito ou Debito, valor positivo com até 2 casas, data yyyy-MM-dd e descrição opcional de até 200 caracteres. Com o cabeçalho Idempotency-Key, repetir o mesmo corpo devolve o mesmo lançamento; corpo diferente devolve 422.")
+            .WithDescription("Tipo Credito ou Debito, valor positivo com até 2 casas, data yyyy-MM-dd e descrição opcional de até 200 caracteres. A data vai de 365 dias atrás até 1 dia à frente (UTC). Com o cabeçalho Idempotency-Key, repetir o mesmo corpo devolve o mesmo lançamento; corpo diferente devolve 422.")
             .Produces<LancamentoResponse>(StatusCodes.Status201Created)
             .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
+            .RequireRateLimiting(PoliticaDeRegistro)
             .ProducesProblem(StatusCodes.Status422UnprocessableEntity)
             .AddOpenApiOperationTransformer((operation, _, _) =>
             {
                 if (operation.RequestBody?.Content?.TryGetValue("application/json", out var conteudo) is true)
                 {
-                    conteudo.Example = JsonNode.Parse(
-                        """{ "tipo": "Credito", "valor": 150.75, "data": "2026-12-18", "descricao": "Venda no balcão" }""");
+                    conteudo.Example = new JsonObject
+                    {
+                        ["tipo"] = "Credito",
+                        ["valor"] = 150.75m,
+                        ["data"] = DateTime.UtcNow.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                        ["descricao"] = "Venda no balcão"
+                    };
                 }
 
                 if (operation.Responses?["201"] is OpenApiResponse criado)

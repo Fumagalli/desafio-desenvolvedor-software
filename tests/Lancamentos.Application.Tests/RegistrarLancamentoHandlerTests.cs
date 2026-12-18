@@ -12,7 +12,7 @@ public class RegistrarLancamentoHandlerTests
     [Fact]
     public async Task Grava_e_publica_antes_de_salvar()
     {
-        var comando = new RegistrarLancamentoCommand(TipoLancamento.Debito, 5m, new DateOnly(2026, 12, 18), null);
+        var comando = new RegistrarLancamentoCommand(TipoLancamento.Debito, 5m, DateOnly.FromDateTime(DateTime.UtcNow), null);
 
         var lancamento = await Handler.ExecutarAsync(comando, CancellationToken.None);
 
@@ -25,7 +25,7 @@ public class RegistrarLancamentoHandlerTests
     [Fact]
     public async Task Lancamento_invalido_nao_grava_nem_publica()
     {
-        var comando = new RegistrarLancamentoCommand(TipoLancamento.Credito, 0m, new DateOnly(2026, 12, 18), null);
+        var comando = new RegistrarLancamentoCommand(TipoLancamento.Credito, 0m, DateOnly.FromDateTime(DateTime.UtcNow), null);
 
         await Assert.ThrowsAsync<DomainException>(() => Handler.ExecutarAsync(comando, CancellationToken.None));
 

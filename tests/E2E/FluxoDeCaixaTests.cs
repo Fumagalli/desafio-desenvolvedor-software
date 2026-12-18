@@ -9,7 +9,7 @@ public sealed class FluxoDeCaixaTests(StackFixture stack) : IClassFixture<StackF
     [Fact]
     public async Task Credito_e_debito_chegam_ao_saldo_consolidado()
     {
-        var dia = new DateOnly(2026, 1, 10);
+        var dia = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-20);
 
         await RegistrarAsync("Credito", 150.75m, dia);
         await RegistrarAsync("Debito", 40.25m, dia);
@@ -24,7 +24,7 @@ public sealed class FluxoDeCaixaTests(StackFixture stack) : IClassFixture<StackF
     [Fact]
     public async Task Lancamento_e_aceito_com_o_consolidado_parado_e_o_saldo_converge_depois()
     {
-        var dia = new DateOnly(2026, 1, 11);
+        var dia = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-19);
         await Compose.ExecutarAsync("stop", "consolidado-api");
 
         try

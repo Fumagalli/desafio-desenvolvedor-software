@@ -22,14 +22,17 @@ public sealed class TotaisTests : IAsyncLifetime
             .UseSetting("ConnectionStrings:RabbitMq", "amqp://guest:guest@localhost:5672"));
         using var cliente = fabrica.CreateClient();
 
-        foreach (var (tipo, valor, data) in new[] { ("Credito", 10m, "2026-12-18"), ("Credito", 5.5m, "2026-12-18"), ("Debito", 3m, "2026-12-18"), ("Credito", 99m, "2026-12-19") })
+        var dia = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-2);
+        var (primeiro, segundo) = (dia.ToString("yyyy-MM-dd"), dia.AddDays(1).ToString("yyyy-MM-dd"));
+
+        foreach (var (tipo, valor, data) in new[] { ("Credito", 10m, primeiro), ("Credito", 5.5m, primeiro), ("Debito", 3m, primeiro), ("Credito", 99m, segundo) })
             (await cliente.PostAsJsonAsync("/lancamentos", new { tipo, valor, data })).EnsureSuccessStatusCode();
 
         Assert.Equal(
-            new TotaisDoDia(new DateOnly(2026, 12, 18), 15.5m, 3m),
-            await cliente.GetFromJsonAsync<TotaisDoDia>("/lancamentos/totais?data=2026-12-18"));
+            new TotaisDoDia(dia, 15.5m, 3m),
+            await cliente.GetFromJsonAsync<TotaisDoDia>($"/lancamentos/totais?data={primeiro}"));
         Assert.Equal(
-            new TotaisDoDia(new DateOnly(2026, 12, 20), 0m, 0m),
-            await cliente.GetFromJsonAsync<TotaisDoDia>("/lancamentos/totais?data=2026-12-20"));
+            new TotaisDoDia(dia.AddDays(2), 0m, 0m),
+            await cliente.GetFromJsonAsync<TotaisDoDia>($"/lancamentos/totais?data={dia.AddDays(2):yyyy-MM-dd}"));
     }
 }

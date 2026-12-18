@@ -53,7 +53,7 @@ public sealed class OutboxSobConcorrenciaTests(ITestOutputHelper saida) : IAsync
                 await using var escopo = host.Services.CreateAsyncScope();
                 var handler = escopo.ServiceProvider.GetRequiredService<RegistrarLancamentoHandler>();
                 await handler.ExecutarAsync(
-                    new RegistrarLancamentoCommand(TipoLancamento.Credito, 1m, new DateOnly(2026, 12, 18), null),
+                    new RegistrarLancamentoCommand(TipoLancamento.Credito, 1m, DateOnly.FromDateTime(DateTime.UtcNow), null),
                     cancellationToken);
             });
 

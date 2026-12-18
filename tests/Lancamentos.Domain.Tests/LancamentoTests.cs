@@ -68,6 +68,37 @@ public class LancamentoTests
         Assert.Equal("tipo", excecao.Campo);
     }
 
+    [Theory]
+    [InlineData(-365)]
+    [InlineData(1)]
+    public void Registrar_aceita_os_limites_da_janela_de_data(int dias)
+    {
+        var lancamento = Lancamento.Registrar(TipoLancamento.Credito, 1m, Data.AddDays(dias), null, Agora);
+
+        Assert.Equal(Data.AddDays(dias), lancamento.Data);
+    }
+
+    [Theory]
+    [InlineData(-366)]
+    [InlineData(2)]
+    public void Registrar_fora_da_janela_de_data_falha(int dias)
+    {
+        var excecao = Assert.Throws<DomainException>(() =>
+            Lancamento.Registrar(TipoLancamento.Credito, 1m, Data.AddDays(dias), null, Agora));
+
+        Assert.Equal("data", excecao.Campo);
+    }
+
+    [Fact]
+    public void Janela_de_data_usa_o_dia_em_utc()
+    {
+        var noiteEmBrasilia = new DateTimeOffset(2026, 12, 18, 23, 0, 0, TimeSpan.FromHours(-3));
+
+        var lancamento = Lancamento.Registrar(TipoLancamento.Credito, 1m, Data.AddDays(2), null, noiteEmBrasilia);
+
+        Assert.Equal(Data.AddDays(2), lancamento.Data);
+    }
+
     [Fact]
     public void Registrar_sem_data_falha()
     {

@@ -6,6 +6,8 @@ public sealed class Lancamento
 {
     public const int TamanhoMaximoDescricao = 200;
     public const decimal ValorMaximo = 1_000_000.00m;
+    public const int DiasRetroativosMaximos = 365;
+    public const int DiasFuturosMaximos = 1;
 
     private Lancamento(Guid id, TipoLancamento tipo, decimal valor, DateOnly data, string? descricao, DateTimeOffset criadoEm)
     {
@@ -35,6 +37,11 @@ public sealed class Lancamento
 
         if (data == default)
             throw new DomainException("data", "Data é obrigatória.");
+
+        var hoje = DateOnly.FromDateTime(criadoEm.UtcDateTime);
+
+        if (data < hoje.AddDays(-DiasRetroativosMaximos) || data > hoje.AddDays(DiasFuturosMaximos))
+            throw new DomainException("data", $"Data deve estar entre {DiasRetroativosMaximos} dias atrás e {DiasFuturosMaximos} dia à frente, em UTC.");
 
         var descricaoNormalizada = string.IsNullOrWhiteSpace(descricao) ? null : descricao.Trim();
 

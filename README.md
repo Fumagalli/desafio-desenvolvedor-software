@@ -487,7 +487,9 @@ O limite do banco não foi medido: gerador de carga e banco na mesma máquina me
 - O cabeçalho `X-Api-Key` protege só as rotas administrativas, a reconciliação e o reprocessamento da DLQ. O valor padrão `chave-local-desafio` existe para o README rodar sem configuração. Em produção a chave é obrigatória, e o padrão não pode ser usado.
 - O mapeamento de `/var/run/docker.sock` no compose serve só à simulação local do autoscaler. Em produção, o escalonamento não acessa o socket do Docker.
 - Escolhas do desafio, declaradas: as actions do CI estão sem pin por SHA (`actions/checkout@v4`), a imagem `grafana/k6` não tem versão fixa e o exportador Prometheus é beta (`1.22.0-beta.1`).
-- Em produção, a amostragem de traces guardaria 100% dos erros e das requisições lentas, e uma fração das requisições normais. Nesta versão não há amostragem configurada no código (nenhum `Sampler` nos serviços), e o padrão do SDK envia todos os traces ao Jaeger.
+- Em produção, a amostragem de traces guardaria 100% dos erros e das requisições lentas, e uma fração das requisições normais.
+- Cabeçalhos de segurança no nginx, nos dois gateways: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` e `server_tokens off`. O corpo de requisição é limitado a 16 KB no nginx, e o excesso responde 413. A Content-Security-Policy está em modo report-only (`Content-Security-Policy-Report-Only`), porque o Blazor não foi testado em navegador. Para ligar a política, basta trocar o nome do cabeçalho.
+- `/metrics` é negado no gateway do Consolidado (porta 8082) e no proxy do painel, com 403. Pela porta direta da API de Lançamentos (8081, só em localhost), o limite de corpo depende do Kestrel, e o `MaxRequestBodySize` ainda será definido. Nesta versão não há amostragem configurada no código (nenhum `Sampler` nos serviços), e o padrão do SDK envia todos os traces ao Jaeger.
 
 ## Decisões
 

@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Restaurar pacotes
+        run: dotnet restore FluxoCaixa.slnx
+
+      - name: Compilar
+        run: dotnet build FluxoCaixa.slnx --no-restore --configuration Release
+
+      - name: Testes unitários e de integração
+        run: dotnet test FluxoCaixa.slnx --no-build --configuration Release --filter "FullyQualifiedName!~E2E"
+
+      - name: Testes E2E
+        if: hashFiles('tests/E2E/**') != ''
+        run: dotnet test FluxoCaixa.slnx --no-build --configuration Release --filter "FullyQualifiedName~E2E"
+
+  fumaca:
+    runs-on: ubuntu-latest
+    needs: testes
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Subir a stack
+        run: docker compose up -d --build
+
+      - name: Esperar os health checks
+        run: |
+          for url in http://localhost:8081/health http://localhost:8082/health; do
+            ok=0
+            for tentativa in $(seq 1 60); do
+              if curl -fsS "$url" > /dev/null; then ok=1; break; fi
+              sleep 2
+            done
+            if [ "$ok" -ne 1 ]; then
+              echo "sem resposta em $url" >&2
+              exit 1
+            fi
+          done
+
+      - name: Lançar crédito e conferir o saldo
+        run: |
+          data=$(date -u +%F)
+          status=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:8081/lancamentos \
+            -H 'Content-Type: application/json' \
+            -d "{\"tipo\":\"Credito\",\"valor\":10.00,\"data\":\"$data\",\"descricao\":\"fumaca de CI\"}")
+          if [ "$status" != "201" ]; then
+            echo "POST /lancamentos respondeu $status, esperado 201" >&2
+            exit 1
+          fi
+          for tentativa in $(seq 1 30); do
+            if curl -fsS "http://localhost:8082/saldos/$data" | python3 -c 'import json,sys; sys.exit(0 if json.load(sys.stdin)["saldo"] == 10 else 1)'; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "saldo de $data não chegou a 10,00 em 60 s" >&2
+          exit 1
+
+      - name: Derrubar a stack
+        if: always()
+        run: docker compose down -v

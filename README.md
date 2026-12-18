@@ -29,12 +29,12 @@ Decisões técnicas e seus motivos estão em [docs/adr/](docs/adr/). Os requisit
 - Ingestão a 50 eventos por segundo. O requisito de perda zero nessa parte não tem medição.
 - Disponibilidade com reinício de instância. Com uma instância, um reinício pode estourar o limite de 5% (ver seção RNF2). Réplicas atrás de nginx: sem resultado versionado no momento.
 
-**Entregas adicionais (em validação)**
+**Entregas adicionais**
 
-- Painel de saldo em Blazor WebAssembly, em `http://localhost:8080`. Commits `4b488a0`, `8f731db` e `173cec6`. Verificação ponta a ponta com o compose em andamento.
-- Observabilidade com OpenTelemetry nas duas APIs, com Jaeger em `http://localhost:16686`. Commit `80aaed3`. Trace do fluxo completo: pendente de verificação.
-- Reprocessamento da fila de erro, em `POST /admin/dlq/reprocessar`. Commit `80aaed3`. Prova só a movimentação de mensagens entre filas, não a consolidação.
-- Duas réplicas do Consolidado atrás de nginx, em `http://localhost:8082`. Em validação. Os números de queda ainda não estão versionados.
+- Painel de saldo: em validação. Detalhes em [Painel de saldo](#painel-de-saldo).
+- Observabilidade com OpenTelemetry: instrumentação presente; trace ponta a ponta não verificado nesta entrega. Detalhes em [Observabilidade com OpenTelemetry](#observabilidade-com-opentelemetry).
+- Reprocessamento da fila de erro: implementado e testado na movimentação entre filas. Detalhes em [Reprocessamento da fila de erro](#reprocessamento-da-fila-de-erro).
+- Duas réplicas do Consolidado atrás de nginx: em validação. Sem commit até o congelamento, passa para melhorias futuras, com a limitação de instância única.
 
 **Melhorias futuras** (não fazem parte da entrega): ver a seção própria no fim deste documento.
 
@@ -205,7 +205,7 @@ Painel em Blazor WebAssembly, servido em `http://localhost:8080`. A tela inicial
 
 Se o saldo estiver indisponível, o painel informa que o registro de lançamentos não depende dele.
 
-Status: em validação ponta a ponta com o compose.
+Status: em validação ponta a ponta com o compose. O serviço `painel` e o `infra/painel.Dockerfile` estão em alteração e ainda não estão commitados; até o commit, a porta `8080` não existe no repositório.
 
 ### Observabilidade com OpenTelemetry
 
@@ -213,7 +213,7 @@ As duas APIs exportam traces por OTLP para o Jaeger, em `http://localhost:16686`
 
 O trace esperado do registro de um lançamento vai do `POST /lancamentos` até a gravação no outbox, a publicação no RabbitMQ e o consumo pelo Consolidado.
 
-Status: pendente de verificação. A instrumentação está no código, mas que o trace saia inteiro ainda não foi confirmado.
+Status: instrumentação presente; trace ponta a ponta não verificado nesta entrega. A porta `16686` do Jaeger está no `docker-compose.yml` em alteração, ainda não commitado; até o commit, o endereço não existe no repositório. O trace fica como melhoria futura se não for verificado até o congelamento.
 
 ### Reprocessamento da fila de erro
 
@@ -280,6 +280,8 @@ Estes itens não fazem parte da entrega atual.
 - Medir a ingestão a 50 eventos por segundo.
 - Desligar ou proteger o Swagger UI em produção real.
 - Proteger `/admin` e o Swagger UI com autenticação antes de qualquer uso real.
+- Verificar ponta a ponta o trace do registro de lançamento até o consumidor no Jaeger, caso não seja verificado até a entrega.
+- Duas réplicas do Consolidado atrás de nginx com medição versionada de queda, caso o commit não saia até a entrega. Sem elas, o Consolidado roda com instância única.
 - Reconstrução da projeção do Consolidado a partir do histórico de eventos.
 - Cache distribuído, caso o Consolidado rode em mais de uma instância.
 - Teste de carga automatizado para RNF1 e RNF2, com resultados versionados.

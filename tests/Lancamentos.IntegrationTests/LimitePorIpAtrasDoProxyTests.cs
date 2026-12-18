@@ -85,6 +85,22 @@ public sealed class LimitePorIpAtrasDoProxyTests : IAsyncLifetime
         Assert.DoesNotContain(HttpStatusCode.TooManyRequests, renovado);
     }
 
+    [Theory]
+    [InlineData(typeof(ArgumentException))]
+    [InlineData(typeof(OperationCanceledException))]
+    public async Task Qualquer_falha_do_resolvedor_deixa_de_confiar_sem_derrubar_o_servico(Type tipo)
+    {
+        var proxies = _fabrica.Services.GetRequiredService<ProxiesConhecidos>();
+        _dns.Falha = (Exception)Activator.CreateInstance(tipo)!;
+
+        await proxies.AtualizarAsync(CancellationToken.None);
+        Assert.False(proxies.Confia(IPAddress.Parse(Proxy)));
+
+        _dns.Falha = null;
+        await proxies.AtualizarAsync(CancellationToken.None);
+        Assert.True(proxies.Confia(IPAddress.Parse(Proxy)));
+    }
+
     private async Task<HttpStatusCode> EnviarAsync(string conexao, string encaminhadoPor)
     {
         using var requisicao = new HttpRequestMessage(HttpMethod.Post, "/lancamentos") { Content = JsonContent.Create(new { }) };
@@ -97,9 +113,12 @@ public sealed class LimitePorIpAtrasDoProxyTests : IAsyncLifetime
     private sealed class DnsFalso : IResolvedorDeNomes
     {
         public string? Painel { get; set; }
+        public Exception? Falha { get; set; }
 
         public Task<IPAddress[]> ResolverAsync(string nome, CancellationToken cancellationToken) =>
-            nome == "painel" && Painel is { } ip
+            Falha is not null
+                ? throw Falha
+                : nome == "painel" && Painel is { } ip
                 ? Task.FromResult(new[] { IPAddress.Parse(ip) })
                 : throw new SocketException();
     }

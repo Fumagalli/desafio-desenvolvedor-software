@@ -40,6 +40,10 @@ public sealed class ProxiesConhecidos(
             {
                 logger.LogDebug(erro, "Proxy {Proxy} não resolvido; o X-Forwarded-For dele não será aceito", nome);
             }
+            catch (Exception erro) when (!cancellationToken.IsCancellationRequested)
+            {
+                logger.LogWarning(erro, "Falha ao resolver o proxy {Proxy}; o X-Forwarded-For dele não será aceito", nome);
+            }
         }
 
         _enderecos = encontrados;

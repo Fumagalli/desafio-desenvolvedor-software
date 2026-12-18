@@ -2,74 +2,74 @@
 
 Fonte: [enunciado.md](enunciado.md). Uma linha por requisito, com a citação literal do enunciado.
 
-Legenda de status: `pendente` (nada implementado ainda), `em andamento` (decisão ou documentação existe, código ou evidência não), `atendido` (evidência verificada).
+Legenda de status: `pendente` (nada implementado ainda), `em andamento` (implementado, mas com parte não verificada ou não medida), `atendido` (evidência verificada).
 
-Os itens sem evidência ficam como `pendente` até haver arquivo, teste ou comando que os comprove.
+Evidências de execução ponta a ponta foram medidas em 18/12 às 11h15, salvo indicação contrária. Os detalhes estão no [README](../README.md), na seção Estado da entrega.
 
 ## Papel do Desenvolvedor de Software
 
 | requisito | como atendemos | evidência | status |
 | --- | --- | --- | --- |
-| "converter as necessidades do negócio em um código operacional, claro e simples de manter" | Domínio de lançamentos e de consolidação separados em camadas, com nomes alinhados ao vocabulário do negócio (crédito, débito, saldo diário) | pendente | pendente |
-| "Conhecer profundamente estruturas de dados, orientação a objetos e boas práticas de codificação" | Modelagem do agregado de lançamento, com validações no método fábrica Registrar e exceção de domínio (DomainException); decisões registradas nas ADRs | docs/adr/0002-dois-servicos-banco-por-servico.md, docs/adr/0004-consolidado-projecao-e-cache.md | em andamento |
-| "Espera-se a aplicação prática de padrões de projeto (Design Patterns), princípios SOLID e Clean Code" | Injeção de dependência por interface nas camadas de aplicação e infraestrutura; Transactional Outbox como padrão de integração | docs/adr/0003-rabbitmq-masstransit-outbox.md | em andamento |
-| "A qualidade do produto deve ser assegurada por meio da elaboração e atualização constante de testes automatizados, sejam eles de integração ou unitários" | Fluxo TDD: testes escritos antes da implementação, unitários no domínio e de integração na infraestrutura | docs/adr/0006-fluxo-enxuto-adr-tdd.md (fluxo); suíte de testes pendente | pendente |
-| "atenção especial à performance do sistema, ao manejo adequado de erros e à divisão coerente de responsabilidades" | Leitura do consolidado por projeção pré-calculada e cache; exceção de domínio traduzida em ProblemDetails 400; serviços separados por responsabilidade | docs/adr/0002-dois-servicos-banco-por-servico.md, docs/adr/0004-consolidado-projecao-e-cache.md | em andamento |
+| "converter as necessidades do negócio em um código operacional, claro e simples de manter" | Registro de lançamento e saldo diário funcionando ponta a ponta, com nomes do domínio (crédito, débito, saldo diário) | README, seção Endpoints; execução de 18/12 (POST 201, saldo 149,75) | atendido |
+| "Conhecer profundamente estruturas de dados, orientação a objetos e boas práticas de codificação" | Agregado de lançamento com validações no método fábrica `Registrar` e exceção de domínio (`DomainException`); decisões registradas nas ADRs | src/Lancamentos.Domain/Lancamento.cs; docs/adr/ | atendido |
+| "Espera-se a aplicação prática de padrões de projeto (Design Patterns), princípios SOLID e Clean Code" | Injeção de dependência por interface (`ILancamentoRepository`, `AddInfraestrutura`); Transactional Outbox; projeção pré-calculada | src/Lancamentos.Api/Program.cs; src/Lancamentos.Api/LancamentoEndpoints.cs; docs/adr/0003, docs/adr/0004 | em andamento |
+| "A qualidade do produto deve ser assegurada por meio da elaboração e atualização constante de testes automatizados, sejam eles de integração ou unitários" | Testes unitários dos dois serviços aprovados em `dotnet test FluxoCaixa.slnx`. Projetos de teste de integração existem, mas a execução deles não foi verificada | `dotnet test FluxoCaixa.slnx` (18/12); tests/ | em andamento |
+| "atenção especial à performance do sistema, ao manejo adequado de erros e à divisão coerente de responsabilidades" | Leitura por projeção com OutputCache; erro de domínio traduzido em ProblemDetails 400; p95 de 1,28 ms na leitura medida | README, seção RNF2; execução de 18/12 (valor negativo, 400) | atendido |
 
 ## Objetivo do Desafio
 
 | requisito | como atendemos | evidência | status |
 | --- | --- | --- | --- |
-| "Criar um sistema funcional e com boa arquitetura interna que satisfaça as necessidades de negócio solicitadas" | Dois serviços (lançamentos e consolidado) com banco próprio e comunicação assíncrona | docs/adr/0002-dois-servicos-banco-por-servico.md, docs/adr/0003-rabbitmq-masstransit-outbox.md | em andamento |
-| "medir sua aptidão na resolução de problemas lógicos e na escrita de um código organizado, limpo e preparado para testes" | Código organizado por camadas com testes desde o início (fluxo da ADR 0006) | pendente | pendente |
-| "Qualidade do Código: Uso efetivo das regras de Clean Code e princípios SOLID" | Revisão de código contra SOLID e Clean Code antes de cada entrega (Revisor-Desafio) | pendente | pendente |
-| "Testabilidade: Criação de rotinas de testes automatizados para atestar o funcionamento correto das lógicas de negócio" | Testes unitários para regras de saldo e lançamento; testes de integração para o fluxo de outbox | pendente | pendente |
-| "Desacoplamento: Isolamento evidente das atribuições em diferentes camadas da aplicação (como infraestrutura, aplicação e domínio)" | Camadas domínio, aplicação e infraestrutura em projetos separados, com dependência apontando para o domínio | pendente | pendente |
-| "Documentação: Explicações transparentes sobre as escolhas técnicas realizadas e sobre como executar a aplicação" | ADRs para cada decisão técnica relevante; README com instruções de execução | docs/adr/; README pendente | em andamento |
+| "Criar um sistema funcional e com boa arquitetura interna que satisfaça as necessidades de negócio solicitadas" | Dois serviços com banco próprio, comunicação por fila, e o fluxo ponta a ponta executado | README, seções Estado da entrega e Arquitetura; execução de 18/12 | atendido |
+| "medir sua aptidão na resolução de problemas lógicos e na escrita de um código organizado, limpo e preparado para testes" | Código por camadas com testes unitários passando; revisão de código ainda em andamento | src/; tests/; `dotnet test FluxoCaixa.slnx` | em andamento |
+| "Qualidade do Código: Uso efetivo das regras de Clean Code e princípios SOLID" | Estrutura por camadas e validações no domínio. Revisão contra SOLID e Clean Code ainda não concluída | src/ (estrutura de projetos) | em andamento |
+| "Testabilidade: Criação de rotinas de testes automatizados para atestar o funcionamento correto das lógicas de negócio" | Testes unitários das regras de lançamento e de saldo passam; testes de integração existem sem execução verificada | `dotnet test FluxoCaixa.slnx` (18/12); tests/ | em andamento |
+| "Desacoplamento: Isolamento evidente das atribuições em diferentes camadas da aplicação (como infraestrutura, aplicação e domínio)" | Projetos separados para Domain, Application, Infrastructure e Api em cada serviço | src/Lancamentos.*, src/Consolidado.* | atendido |
+| "Documentação: Explicações transparentes sobre as escolhas técnicas realizadas e sobre como executar a aplicação" | ADRs 0001 a 0008 e README com comandos, portas e exemplos executados | docs/adr/; README.md | atendido |
 
 ## Descritivo da Solução
 
 | requisito | como atendemos | evidência | status |
 | --- | --- | --- | --- |
-| "gerenciar o fluxo de caixa do dia a dia, registrando créditos e débitos" | Endpoint de registro de lançamento do tipo crédito ou débito, persistido no serviço de lançamentos | pendente | pendente |
-| "demandar um relatório que apresente o saldo consolidado diariamente" | Serviço de consolidado monta a projeção diária de saldo e a expõe por consulta com cache | docs/adr/0004-consolidado-projecao-e-cache.md | em andamento |
+| "gerenciar o fluxo de caixa do dia a dia, registrando créditos e débitos" | `POST /lancamentos` registra crédito e débito, persistidos no serviço de Lançamentos | execução de 18/12 (POST crédito e débito, 201) | atendido |
+| "demandar um relatório que apresente o saldo consolidado diariamente" | `GET /saldos/{data}` devolve saldo do dia, com zero para dia sem movimento | execução de 18/12 (saldo 149,75; dia sem lançamento, 200) | atendido |
 
 ## Requisitos de Negócio
 
 | requisito | como atendemos | evidência | status |
 | --- | --- | --- | --- |
-| "Uma aplicação focada na gestão dos lançamentos financeiros" | Serviço de lançamentos com API própria e banco próprio | docs/adr/0002-dois-servicos-banco-por-servico.md | em andamento |
-| "Uma aplicação responsável por fornecer o saldo diário consolidado" | Serviço de consolidado com projeção diária e leitura pelo cache | docs/adr/0004-consolidado-projecao-e-cache.md | em andamento |
+| "Uma aplicação focada na gestão dos lançamentos financeiros" | Serviço de Lançamentos com API e banco próprios | src/Lancamentos.Api; docs/adr/0002 | atendido |
+| "Uma aplicação responsável por fornecer o saldo diário consolidado" | Serviço de Consolidado com projeção diária e leitura por OutputCache | src/Consolidado.Api; execução de 18/12 | atendido |
 
 ## Requisitos Técnicos Obrigatórios
 
 | requisito | como atendemos | evidência | status |
 | --- | --- | --- | --- |
-| "O projeto precisa ser construído utilizando a linguagem C#" | Solução em C# sobre .NET 10 | docs/adr/0001-dotnet-10.md | em andamento |
-| "Criação de rotinas de Testes" | Projetos de teste unitário e de integração na solução | pendente | pendente |
-| "Utilização de Boas práticas de engenharia de software (como Clean Code, SOLID e Design Patterns)" | Mesmo tratamento dos requisitos de Papel e Objetivo acima | pendente | pendente |
-| "Arquivo Readme contendo os passos detalhados para rodar a aplicação localmente, seus pré-requisitos e seu modo de funcionamento" | README na raiz com pré-requisitos, passos de execução e descrição do funcionamento | README.md pendente | pendente |
-| "Disponibilizar o código-fonte em um repositório público no GitHub" | Publicação do repositório no GitHub ao final da entrega | pendente (repositório sem remoto configurado) | pendente |
+| "O projeto precisa ser construído utilizando a linguagem C#" | Solução em C# sobre .NET 10.0.405, fixado em `global.json` | global.json; `dotnet test FluxoCaixa.slnx` (18/12) | atendido |
+| "Criação de rotinas de Testes" | Testes unitários dos dois serviços passam; testes de integração existem sem execução verificada | `dotnet test FluxoCaixa.slnx` (18/12); tests/ | em andamento |
+| "Utilização de Boas práticas de engenharia de software (como Clean Code, SOLID e Design Patterns)" | Mesmo tratamento dos requisitos de Papel e Objetivo acima | docs/adr/; src/ | em andamento |
+| "Arquivo Readme contendo os passos detalhados para rodar a aplicação localmente, seus pré-requisitos e seu modo de funcionamento" | README com pré-requisitos, comandos executados, portas, exemplos e descrição do funcionamento | README.md | atendido |
+| "Disponibilizar o código-fonte em um repositório público no GitHub" | Publicação do repositório ao final da entrega. Ainda sem remoto configurado | pendente | pendente |
 
 ## Requisitos Opcionais
 
 | requisito | como atendemos | evidência | status |
 | --- | --- | --- | --- |
-| "Desenho da Solução: Adição de representações visuais ou diagramas detalhando a arquitetura adotada" | Diagrama de componentes e de fluxo de consolidação no README ou em docs/ | pendente | pendente |
-| "Uso de processamento assíncrono, filas ou mensageria na integração dos serviços" | RabbitMQ com MassTransit entre lançamentos e consolidado | docs/adr/0003-rabbitmq-masstransit-outbox.md | em andamento |
-| "Uso de containers para empacotar a aplicação (como o Docker)" | Docker Compose com serviços da aplicação, RabbitMQ e PostgreSQL | pendente | pendente |
+| "Desenho da Solução: Adição de representações visuais ou diagramas detalhando a arquitetura adotada" | Diagrama C4 de contêineres e diagrama de fluxo de lançamento no README | README.md, seção Arquitetura | atendido |
+| "Uso de processamento assíncrono, filas ou mensageria na integração dos serviços" | RabbitMQ com MassTransit e outbox entre Lançamentos e Consolidado | docker-compose.yml; docs/adr/0003; execução de RNF1 em 18/12 | atendido |
+| "Uso de containers para empacotar a aplicação (como o Docker)" | Docker Compose com os dois serviços, RabbitMQ, PostgreSQL e k6 em perfil de carga | docker-compose.yml; `docker compose config` válido; stack subida em 18/12 | atendido |
 
 ## Requisitos Não Funcionais
 
 | requisito | como atendemos | evidência | status |
 | --- | --- | --- | --- |
-| "A aplicação de gestão de lançamentos precisa continuar operante mesmo em caso de falha no sistema de consolidação diária" | Lançamentos grava no próprio banco e publica evento pelo outbox, sem chamar o consolidado de forma síncrona | docs/adr/0003-rabbitmq-masstransit-outbox.md | em andamento |
-| "o sistema de consolidação chega a processar 50 chamadas por segundo, tolerando uma perda máxima de 5% dessas requisições" | Interpretação adotada: os 5% de tolerância valem só para requisições HTTP de leitura do saldo a 50 req/s, medidas com k6 (limiar http_req_failed < 0.05). Eventos de ingestão têm perda zero, com fila, retry e DLQ. Leitura por projeção pré-calculada, OutputCache de 5 s e limitador de 200 req/s com fila; 429 contado como perda acima da capacidade. Ingestão com upsert atômico e idempotência por ON CONFLICT (ADR 0008) | docs/adr/0004-consolidado-projecao-e-cache.md; docs/adr/0008-idempotencia-do-consumidor.md; teste de carga pendente (k6) | em andamento |
+| "A aplicação de gestão de lançamentos precisa continuar operante mesmo em caso de falha no sistema de consolidação diária" | Lançamentos grava no próprio banco e publica pelo outbox, sem chamada síncrona ao Consolidado. Limitação: eventos publicados antes da primeira subida do Consolidado podem se perder | execução de 18/12 (POST 201 com Consolidado parado; saldo convergiu ao subir); docs/adr/0003; README, Limitação conhecida | atendido |
+| "o sistema de consolidação chega a processar 50 chamadas por segundo, tolerando uma perda máxima de 5% dessas requisições" | Leitura: 5 falhas em 3001 requisições a 50 req/s (0,17%), com OutputCache de 5 s e limitador de 200 req/s. Ingestão a 50 eventos por segundo: perda zero a partir da primeira subida, ainda não medida | `tests/carga/resultado/resumo.json`; README, seção RNF2; docs/adr/0004 | em andamento |
 
 ## Observações
 
 | requisito | como atendemos | evidência | status |
 | --- | --- | --- | --- |
-| "considere todos os requisitos técnicos listados, porém sem se limitar estritamente a eles" | Esta checklist cobre todos os itens do enunciado, inclusive os opcionais | docs/checklist.md | em andamento |
-| "evidenciar sua capacidade de organização de código e seu discernimento nas tomadas de decisão" | ADRs com alternativas descartadas e consequências de cada decisão | docs/adr/ | em andamento |
-| "relatar no Readme possíveis melhorias futuras no sistema ou funcionalidades que você desejaria ter construído" | Seção de evoluções no README com base nas consequências das ADRs | README pendente | pendente |
+| "considere todos os requisitos técnicos listados, porém sem se limitar estritamente a eles" | Esta checklist cobre todos os itens do enunciado, inclusive os opcionais | docs/checklist.md | atendido |
+| "evidenciar sua capacidade de organização de código e seu discernimento nas tomadas de decisão" | ADRs com alternativas descartadas e consequências de cada decisão | docs/adr/ | atendido |
+| "relatar no Readme possíveis melhorias futuras no sistema ou funcionalidades que você desejaria ter construído" | Seção de melhorias futuras no README, com a limitação de fila e as medições pendentes | README.md, seção Melhorias futuras | atendido |

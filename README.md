@@ -1,6 +1,6 @@
 # Fluxo de caixa: lançamentos e saldo consolidado diário
 
-> Status: versão para revisão. A API de Lançamentos sobe pelo Docker Compose. O serviço de Consolidado está commitado (`66a55c3`, `f67fdb0`), com verificação ponta a ponta pendente.
+> Status: entrega ponta a ponta executada em 18/12. Ver a seção [Estado da entrega](#estado-da-entrega) para o que foi verificado, por quem e com qual evidência.
 
 ## Visão geral
 
@@ -14,21 +14,23 @@ Decisões técnicas e seus motivos estão em [docs/adr/](docs/adr/). Os requisit
 
 **Verificado**
 
-- Domínio de lançamento com testes unitários. `dotnet test FluxoCaixa.slnx` aprovou todos os testes na árvore de trabalho de 18/12, incluindo os testes do Consolidado, que ainda não estão commitados.
-- API de Lançamentos no Docker Compose. `GET http://localhost:8081/health` respondeu 200 no ambiente local de 18/12.
+- Testes unitários dos dois serviços: `dotnet test FluxoCaixa.slnx` aprovou na árvore de trabalho de 18/12.
 - Configuração do Docker Compose válida: `docker compose config` sem erros.
+- Fluxo ponta a ponta, executado em 18/12 às 11h15:
+  - `POST /lancamentos` com crédito e débito respondeu `201 Created`.
+  - `GET /saldos/2026-12-17` devolveu saldo 149,75, conferido de novo na leitura de 18/12.
+  - Valor negativo respondeu `400` com ProblemDetails. Dia sem lançamento respondeu `200` com saldo zero.
+- RNF1, executado em 18/12: com o `consolidado-api` parado, os `POST` responderam `201`. Ao subir o Consolidado, o saldo convergiu.
+- RNF2 na leitura, medido em 18/12: 3001 requisições a 50 req/s por 60 s, com 5 falhas (0,17%) e p95 de 1,28 ms. Resumo em `tests/carga/resultado/resumo.json`.
 
-**Implementado, verificação ponta a ponta pendente**
+**Limitação conhecida**
 
-- Endpoints de Lançamentos (`POST /lancamentos`, `GET /lancamentos/{id}`, `GET /lancamentos?data=`). Código commitado (`6cf1db1`). Os exemplos deste README foram conferidos contra o código, mas não executados contra o ambiente em uso.
-- Persistência em PostgreSQL com outbox (`6cf1db1`). A publicação no RabbitMQ e o consumo pelo Consolidado não foram verificados ponta a ponta.
-- Serviço de Consolidado (`src/Consolidado.*`, `tests/Consolidado.Tests`): `GET /saldos/{data}` e consumo de eventos. Código commitado (`66a55c3`, `f67fdb0`), sem verificação ponta a ponta.
-- Script de carga k6 (`tests/carga/saldo-50rps.js`, commit `b5a88f4`). Não executado.
+- Eventos publicados antes da primeira subida do Consolidado podem se perder, porque a fila de consumo só existe depois que o consumidor sobe. A perda zero de evento vale a partir dessa subida. A stack deve subir junta, com `docker compose up -d --build`, como o compose já faz.
 
-**Planejado**
+**Não medido ainda**
 
-- Execução do teste de carga com resultado medido, registrado em `tests/carga/resultado/`.
-- Verificação ponta a ponta da stack completa, incluindo o fluxo lançamento, outbox, RabbitMQ e saldo consolidado.
+- Ingestão a 50 eventos por segundo. O requisito de perda zero nessa parte não tem medição.
+- Leitura com datas variadas. A medição de RNF2 usa uma data só, que exercita o caminho com OutputCache de 5 s.
 
 **Melhorias futuras** (não fazem parte da entrega): ver a seção própria no fim deste documento.
 
@@ -72,7 +74,7 @@ flowchart LR
     F --> G[("Upsert do saldo do dia<br/>+ mensagem processada")]
 ```
 
-Se o Consolidado estiver fora do ar, as mensagens permanecem na fila e o registro de lançamentos continua disponível. A descrição completa está na [ADR 0003](docs/adr/0003-rabbitmq-masstransit-outbox.md).
+Se o Consolidado estiver fora do ar depois da primeira subida, as mensagens permanecem na fila e o registro de lançamentos continua disponível. A descrição completa está na [ADR 0003](docs/adr/0003-rabbitmq-masstransit-outbox.md).
 
 ## Pré-requisitos
 
@@ -81,13 +83,13 @@ Se o Consolidado estiver fora do ar, as mensagens permanecem na fila e o registr
 
 ## Como rodar
 
-Subir toda a stack, com as imagens reconstruídas:
+Subir toda a stack, com as imagens reconstruídas, em segundo plano:
 
 ```bash
-docker compose up --build
+docker compose up -d --build
 ```
 
-Portas expostas no host, conforme `docker-compose.yml`:
+Portas expostas no host, conforme `docker-compose.yml`. Os bancos PostgreSQL não publicam porta no host; eles são acessados só pelos serviços da stack.
 
 | Serviço | Endereço | Observação |
 | --- | --- | --- |
@@ -95,8 +97,6 @@ Portas expostas no host, conforme `docker-compose.yml`:
 | API do Consolidado | `http://localhost:8082` | |
 | RabbitMQ (AMQP) | `localhost:5672` | |
 | Painel do RabbitMQ | `http://localhost:15672` | usuário e senha `guest` |
-| PostgreSQL de Lançamentos | `localhost:5432` | usuário `postgres`, senha `postgres` |
-| PostgreSQL do Consolidado | `localhost:5433` | usuário `postgres`, senha `postgres` |
 
 As credenciais são de desenvolvimento local e estão no `docker-compose.yml`.
 
@@ -106,13 +106,11 @@ Rodar a suíte de testes, na raiz do repositório:
 dotnet test FluxoCaixa.slnx
 ```
 
-Rodar o teste de carga, com a API do Consolidado no ar. Os resultados vão para `tests/carga/resultado/`:
+Rodar o teste de carga, com a API do Consolidado no ar. O resultado vai para `tests/carga/resultado/resumo.json`:
 
 ```bash
 docker compose --profile carga run --rm k6
 ```
-
-Pendência: a pasta `tests/carga/resultado/` precisa estar versionada, com `.gitkeep`, para o comando funcionar em um clone limpo. Sem ela, o comando falha ao gravar `resumo.json`.
 
 ## Endpoints
 
@@ -125,10 +123,26 @@ Registrar um crédito:
 ```bash
 curl -i -X POST http://localhost:8081/lancamentos \
   -H "Content-Type: application/json" \
-  -d '{"tipo":"Credito","valor":150.75,"data":"2026-12-18","descricao":"Venda balcão"}'
+  -d '{"tipo":"Credito","valor":200,"data":"2026-12-17","descricao":"venda"}'
 ```
 
-Resposta esperada: `201 Created`, com o cabeçalho `Location: /lancamentos/{id}` e o corpo `{"id", "tipo", "valor", "data", "descricao", "criadoEm"}`.
+Registrar um débito:
+
+```bash
+curl -i -X POST http://localhost:8081/lancamentos \
+  -H "Content-Type: application/json" \
+  -d '{"tipo":"Debito","valor":50.25,"data":"2026-12-17"}'
+```
+
+Resposta esperada em ambos: `201 Created`, com o cabeçalho `Location: /lancamentos/{id}` e o corpo `{"id", "tipo", "valor", "data", "descricao", "criadoEm"}`.
+
+Valor inválido, por exemplo negativo, responde `400` com ProblemDetails:
+
+```bash
+curl -i -X POST http://localhost:8081/lancamentos \
+  -H "Content-Type: application/json" \
+  -d '{"tipo":"Credito","valor":-10,"data":"2026-12-17"}'
+```
 
 Consultar um lançamento pelo identificador:
 
@@ -139,7 +153,7 @@ curl -i http://localhost:8081/lancamentos/{id}
 Listar os lançamentos de uma data, paginados (`tamanho` vai de 1 a 200):
 
 ```bash
-curl "http://localhost:8081/lancamentos?data=2026-12-18&pagina=1&tamanho=50"
+curl "http://localhost:8081/lancamentos?data=2026-12-17&pagina=1&tamanho=50"
 ```
 
 Verificar se o serviço está ativo:
@@ -148,42 +162,52 @@ Verificar se o serviço está ativo:
 curl -i http://localhost:8081/health
 ```
 
-Os exemplos foram conferidos contra o código do endpoint. Não foram executados contra o ambiente em uso, para não gravar lançamentos nele.
+Os exemplos foram executados em 18/12 às 11h15. Os `POST` gravam lançamentos no ambiente local.
 
 ### Consolidado
 
 `GET /saldos/{data}` devolve o saldo consolidado do dia. Dia sem movimento devolve saldo zero.
 
 ```bash
-curl -i http://localhost:8082/saldos/2026-12-18
+curl -i http://localhost:8082/saldos/2026-12-17
 ```
 
-Formato da resposta, conforme o código do domínio: `{"data", "totalCreditos", "totalDebitos", "saldo"}`. O endpoint está commitado (`66a55c3`, `f67fdb0`), mas ainda não foi executado contra o ambiente.
+Resposta executada em 18/12:
+
+```json
+{"data":"2026-12-17","totalCreditos":200.00,"totalDebitos":50.25,"saldo":149.75}
+```
 
 ## Requisitos não funcionais
 
-**Operação mesmo com falha do consolidado (RNF1).** O registro de lançamentos grava no próprio banco e publica o evento pelo outbox. Não há chamada síncrona ao Consolidado no caminho de escrita. Detalhes na [ADR 0002](docs/adr/0002-dois-servicos-banco-por-servico.md) e na [ADR 0003](docs/adr/0003-rabbitmq-masstransit-outbox.md). Status: não verificado ponta a ponta.
+**Operação mesmo com falha do consolidado (RNF1).** O registro de lançamentos grava no próprio banco e publica o evento pelo outbox. Não há chamada síncrona ao Consolidado no caminho de escrita. Detalhes na [ADR 0002](docs/adr/0002-dois-servicos-banco-por-servico.md) e na [ADR 0003](docs/adr/0003-rabbitmq-masstransit-outbox.md).
 
-**Volume de 50 por segundo com perda máxima de 5% (RNF2).** Os 5% de tolerância valem só para requisições HTTP de leitura do saldo a 50 req/s. Eventos de ingestão têm perda zero, com fila, retry e fila de mensagens mortas (DLQ). O saldo é lido de uma projeção pré-calculada, com OutputCache de 5 segundos e limitador de 200 req/s com fila. O 429 do limitador é contabilizado como perda acima da capacidade. A ingestão é idempotente por `INSERT ... ON CONFLICT (lancamento_id) DO NOTHING` (ADR 0008). Detalhes na [ADR 0004](docs/adr/0004-consolidado-projecao-e-cache.md).
-
-O script `tests/carga/saldo-50rps.js` aplica o limiar `http_req_failed < 0.05` e `p(95) < 500 ms` a 50 req/s durante 60 segundos.
-
-Roteiro para verificar a operação com o Consolidado fora do ar (RNF1). Ainda não executado.
-
-Primeiro suba a stack completa e deixe o Consolidado subir ao menos uma vez, para que a fila de consumo exista. Se o Consolidado nunca tiver subido, eventos publicados nesse intervalo podem se perder.
+Executado em 18/12: com o `consolidado-api` parado, os `POST` responderam `201`, e ao subir o saldo convergiu. A limitação antes da primeira subida do Consolidado vale aqui também. Roteiro para repetir:
 
 ```bash
 docker compose up -d --build
 docker compose stop consolidado-api
 curl -i -X POST http://localhost:8081/lancamentos -H "Content-Type: application/json" \
-  -d '{"tipo":"Debito","valor":10.00,"data":"2026-12-18","descricao":"Teste RNF1"}'
+  -d '{"tipo":"Debito","valor":10.00,"data":"2026-12-17","descricao":"teste RNF1"}'
 docker compose start consolidado-api
-curl -i http://localhost:8082/saldos/2026-12-18
+curl -i http://localhost:8082/saldos/2026-12-17
 ```
 
-Resultado esperado: o POST responde `201 Created` com o Consolidado parado, e o saldo converge após o Consolidado voltar. Esse resultado precisa ser registrado antes de ser tratado como comprovado.
+**Volume de 50 por segundo com perda máxima de 5% (RNF2).** Os 5% de tolerância valem só para requisições HTTP de leitura do saldo a 50 req/s. Eventos de ingestão têm perda zero a partir da primeira subida do Consolidado, com fila, retry e fila de mensagens mortas (DLQ). O saldo é lido de uma projeção pré-calculada, com OutputCache de 5 segundos e limitador de 200 req/s com fila. O 429 do limitador é contabilizado como perda acima da capacidade. A ingestão é idempotente por `INSERT ... ON CONFLICT (lancamento_id) DO NOTHING` (ADR 0008). Detalhes na [ADR 0004](docs/adr/0004-consolidado-projecao-e-cache.md).
 
-Resultado medido: **não medido**. Nenhum número de carga é apresentado aqui até a execução. Quando o k6 rodar, este bloco recebe os valores de req/s, `http_req_failed`, p95 e o caminho do resumo, `tests/carga/resultado/resumo.json`.
+O script `tests/carga/saldo-50rps.js` aplica os limiares `http_req_failed < 0.05` e `p(95) < 500 ms` a 50 req/s durante 60 segundos, consultando uma data.
+
+Resultado medido em 18/12, cenário de uma data com OutputCache de 5 s:
+
+| Métrica | Valor |
+| --- | --- |
+| Requisições | 3001, a 50,0 req/s por 60 s |
+| Falhas HTTP (`http_req_failed`) | 5 em 3001 (0,17%) |
+| Latência p95 (`http_req_duration`) | 1,28 ms |
+
+Limiares do script atendidos pelos valores acima: 0,17% abaixo de 5% e 1,28 ms abaixo de 500 ms. Resumo completo em `tests/carga/resultado/resumo.json`.
+
+Esse cenário mede o caminho com cache, que faz parte do desenho. Leitura com datas variadas está em andamento. A ingestão a 50 eventos por segundo não foi medida.
 
 ## Decisões
 
@@ -200,8 +224,10 @@ As decisões técnicas, com contexto, alternativas descartadas e consequências,
 
 ## Melhorias futuras
 
-Estas itens não fazem parte da entrega atual.
+Estes itens não fazem parte da entrega atual.
 
+- Eliminar a limitação de eventos publicados antes da primeira subida do Consolidado, declarando a fila pelo publicador.
+- Medir a ingestão a 50 eventos por segundo e a leitura com datas variadas.
 - Reconstrução da projeção do Consolidado a partir do histórico de eventos.
 - Cache distribuído, caso o Consolidado rode em mais de uma instância.
 - Teste de carga automatizado para RNF1 e RNF2, com resultados versionados.

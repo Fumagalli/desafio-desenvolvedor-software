@@ -98,6 +98,27 @@ public class EnvioDeLancamentoTests
         Assert.Equal(new DateOnly(2026, 12, 19), novo.Proximo().Data);
     }
 
+    [Fact]
+    public async Task Valor_acima_do_maximo_e_recusado_sem_chamar_o_servidor()
+    {
+        _novo.Valor = 1_000_000.01m;
+
+        var resultado = await _envio.EnviarAsync(_novo);
+
+        Assert.Equal(["O valor máximo por lançamento é R$ 1.000.000,00."], resultado.Erros);
+        Assert.Empty(_servidor.Chaves);
+    }
+
+    [Fact]
+    public async Task Valor_igual_ao_maximo_e_enviado()
+    {
+        _novo.Valor = 1_000_000m;
+
+        await _envio.EnviarAsync(_novo);
+
+        Assert.Single(_servidor.Chaves);
+    }
+
     private sealed class Relogio : TimeProvider
     {
         private DateTimeOffset _agora = new(2026, 12, 18, 23, 59, 0, TimeSpan.Zero);

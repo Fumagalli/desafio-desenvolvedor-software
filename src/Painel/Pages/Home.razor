@@ -1,0 +1,115 @@
+@page "/"
+@using System.Globalization
+@inject LancamentosApi Lancamentos
+@inject ConsolidadoApi Consolidado
+
+<PageTitle>Fluxo de Caixa</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 m-0">Fluxo de Caixa</h1>
+    <SaudeApis @ref="_saude" />
+</div>
+
+<FormularioLancamento Registrado="AoRegistrarAsync" />
+
+<div class="d-flex gap-2 align-items-end mb-3">
+    <div>
+        <label class="form-label" for="dia">Dia</label>
+        <input id="dia" type="date" class="form-control" @bind="_data" @bind:after="CarregarAsync" />
+    </div>
+    <button class="btn btn-outline-secondary" @onclick="AtualizarAsync">Atualizar</button>
+</div>
+
+<ListaErros Erros="_erros" />
+
+@if (_saldo is not null)
+{
+    <div class="row g-3 mb-3 text-center">
+        <div class="col-md-4">
+            <div class="card card-body">
+                <span class="text-muted">Créditos</span>
+                <strong class="h4 text-success">@Moeda(_saldo.TotalCreditos)</strong>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card card-body">
+                <span class="text-muted">Débitos</span>
+                <strong class="h4 text-danger">@Moeda(_saldo.TotalDebitos)</strong>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card card-body">
+                <span class="text-muted">Saldo do dia</span>
+                <strong class="h4">@Moeda(_saldo.Saldo)</strong>
+            </div>
+        </div>
+    </div>
+}
+
+@if (_lancamentos.Count == 0)
+{
+    <p class="text-muted">Nenhum lançamento neste dia.</p>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Tipo</th>
+                <th>Descrição</th>
+                <th class="text-end">Valor</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var lancamento in _lancamentos)
+            {
+                <tr @key="lancamento.Id">
+                    <td>@(lancamento.Tipo == "Debito" ? "Débito" : "Crédito")</td>
+                    <td>@lancamento.Descricao</td>
+                    <td class="text-end">@Moeda(lancamento.Valor)</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private static readonly CultureInfo Brasil = CultureInfo.GetCultureInfo("pt-BR");
+
+    private SaudeApis? _saude;
+    private DateOnly _data = DateOnly.FromDateTime(DateTime.Today);
+    private SaldoDiario? _saldo;
+    private IReadOnlyList<Lancamento> _lancamentos = [];
+    private IReadOnlyList<string> _erros = [];
+
+    protected override Task OnInitializedAsync() => CarregarAsync();
+
+    private async Task AoRegistrarAsync(DateOnly data)
+    {
+        _data = data;
+        await CarregarAsync();
+    }
+
+    private async Task AtualizarAsync()
+    {
+        await CarregarAsync();
+
+        if (_saude is not null)
+            await _saude.AtualizarAsync();
+    }
+
+    private async Task CarregarAsync()
+    {
+        var lancamentos = Lancamentos.ListarAsync(_data);
+        var saldo = Consolidado.ObterSaldoAsync(_data);
+        var resultadoLancamentos = await lancamentos;
+        var resultadoSaldo = await saldo;
+
+        _lancamentos = resultadoLancamentos.Valor ?? [];
+        _saldo = resultadoSaldo.Valor;
+        _erros = [.. resultadoLancamentos.Erros.Select(erro => $"Lançamentos: {erro}"),
+                  .. resultadoSaldo.Erros.Select(erro => $"Saldo: {erro}")];
+    }
+
+    private static string Moeda(decimal valor) => valor.ToString("C", Brasil);
+}

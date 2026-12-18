@@ -1,0 +1,37 @@
+@inject LancamentosApi Lancamentos
+@inject ConsolidadoApi Consolidado
+
+<div class="d-flex gap-2">
+    <span class="badge @Classe(_lancamentos)">Lançamentos: @Texto(_lancamentos)</span>
+    <span class="badge @Classe(_consolidado)">Consolidado: @Texto(_consolidado)</span>
+</div>
+
+@code {
+    private bool? _lancamentos;
+    private bool? _consolidado;
+
+    protected override Task OnInitializedAsync() => AtualizarAsync();
+
+    public async Task AtualizarAsync()
+    {
+        var lancamentos = Lancamentos.EstaNoArAsync();
+        var consolidado = Consolidado.EstaNoArAsync();
+        _lancamentos = await lancamentos;
+        _consolidado = await consolidado;
+        StateHasChanged();
+    }
+
+    private static string Classe(bool? noAr) => noAr switch
+    {
+        true => "text-bg-success",
+        false => "text-bg-danger",
+        null => "text-bg-secondary"
+    };
+
+    private static string Texto(bool? noAr) => noAr switch
+    {
+        true => "no ar",
+        false => "fora do ar",
+        null => "verificando"
+    };
+}

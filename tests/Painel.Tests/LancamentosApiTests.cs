@@ -1,0 +1,41 @@
+using System.Net;
+using System.Text;
+using Painel.Servicos;
+
+namespace Painel.Tests;
+
+public class LancamentosApiTests
+{
+    [Fact]
+    public async Task Erros_de_validacao_do_ProblemDetails_chegam_ao_usuario()
+    {
+        var api = Api(HttpStatusCode.BadRequest, """{ "title": "Erro", "errors": { "valor": ["Valor inválido."] } }""");
+
+        var resultado = await api.RegistrarAsync(new NovoLancamento());
+
+        Assert.False(resultado.Sucesso);
+        Assert.Equal(["Valor inválido."], resultado.Erros);
+    }
+
+    [Fact]
+    public async Task Resposta_de_erro_sem_json_vira_mensagem_com_o_status()
+    {
+        var api = Api(HttpStatusCode.BadGateway, "<html></html>");
+
+        var resultado = await api.ListarAsync(new DateOnly(2026, 12, 18));
+
+        Assert.Equal(["Falha no servidor (HTTP 502)."], resultado.Erros);
+    }
+
+    private static LancamentosApi Api(HttpStatusCode status, string corpo) =>
+        new(new HttpClient(new RespostaFixa(status, corpo)) { BaseAddress = new Uri("http://painel/") });
+
+    private sealed class RespostaFixa(HttpStatusCode status, string corpo) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(new HttpResponseMessage(status)
+            {
+                Content = new StringContent(corpo, Encoding.UTF8, "application/json")
+            });
+    }
+}

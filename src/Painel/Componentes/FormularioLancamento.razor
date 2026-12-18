@@ -1,0 +1,61 @@
+@inject LancamentosApi Api
+
+<form class="card card-body mb-3" @onsubmit="RegistrarAsync" @onsubmit:preventDefault>
+    <h2 class="h5">Novo lançamento</h2>
+    <ListaErros Erros="_erros" />
+    @if (_mensagem is not null)
+    {
+        <div class="alert alert-success">@_mensagem</div>
+    }
+    <div class="row g-2">
+        <div class="col-md-2">
+            <label class="form-label" for="tipo">Tipo</label>
+            <select id="tipo" class="form-select" @bind="_novo.Tipo">
+                <option value="Credito">Crédito</option>
+                <option value="Debito">Débito</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label" for="valor">Valor</label>
+            <input id="valor" type="number" step="0.01" class="form-control" @bind="_novo.Valor" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label" for="data">Data</label>
+            <input id="data" type="date" class="form-control" @bind="_novo.Data" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label" for="descricao">Descrição</label>
+            <input id="descricao" class="form-control" maxlength="200" @bind="_novo.Descricao" />
+        </div>
+        <div class="col-md-2 d-flex align-items-end">
+            <button type="submit" class="btn btn-primary w-100" disabled="@_enviando">Registrar</button>
+        </div>
+    </div>
+</form>
+
+@code {
+    private NovoLancamento _novo = new();
+    private IReadOnlyList<string> _erros = [];
+    private string? _mensagem;
+    private bool _enviando;
+
+    [Parameter]
+    public EventCallback<DateOnly> Registrado { get; set; }
+
+    private async Task RegistrarAsync()
+    {
+        _enviando = true;
+        _mensagem = null;
+        var resultado = await Api.RegistrarAsync(_novo);
+        _erros = resultado.Erros;
+        _enviando = false;
+
+        if (!resultado.Sucesso)
+            return;
+
+        _mensagem = "Lançamento registrado. O saldo é atualizado em alguns segundos.";
+        var data = _novo.Data;
+        _novo = new() { Data = data };
+        await Registrado.InvokeAsync(data);
+    }
+}

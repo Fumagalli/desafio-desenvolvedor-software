@@ -44,17 +44,23 @@ ATUAL=$(replicas_atuais)
 [ "$ATUAL" -lt "$MIN" ] && escalar "$MIN" && ATUAL=$MIN
 registrar "autoscaler iniciado: $ATUAL réplica(s), mínimo $MIN, máximo $MAX, $RPS_POR_REPLICA req/s por réplica, fila limite $FILA_LIMITE"
 
-ANTERIOR=$(requisicoes_totais || echo 0)
+ANTERIOR=$(requisicoes_totais)
+[[ "$ANTERIOR" =~ ^[0-9]+$ ]] || ANTERIOR=0
 ABAIXO_DESDE=""
 DECISAO="estável"
 
 while sleep "$INTERVALO"; do
-  TOTAL=$(requisicoes_totais || echo "$ANTERIOR")
+  TOTAL=$(requisicoes_totais)
+  FILA=$(mensagens_na_fila)
+  ATUAL=$(replicas_atuais)
+  if ! [[ "$TOTAL" =~ ^[0-9]+$ && "$FILA" =~ ^[0-9]+$ ]]; then
+    DECISAO="métrica indisponível, mantendo $ATUAL réplica(s)"
+    registrar "$DECISAO"
+    continue
+  fi
   RPS=$(( (TOTAL - ANTERIOR) / INTERVALO ))
   [ "$RPS" -lt 0 ] && RPS=0
   ANTERIOR=$TOTAL
-  FILA=$(mensagens_na_fila || echo 0)
-  ATUAL=$(replicas_atuais)
   CAPACIDADE=$(( ATUAL * RPS_POR_REPLICA ))
   NECESSARIAS=$(( (RPS + RPS_POR_REPLICA - 1) / RPS_POR_REPLICA ))
   [ "$FILA" -gt "$FILA_LIMITE" ] && NECESSARIAS=$(( ATUAL + 1 ))
@@ -83,8 +89,9 @@ while sleep "$INTERVALO"; do
   fi
 
   jq -n --argjson replicas "$(replicas_atuais)" --argjson min "$MIN" --argjson max "$MAX" \
+    --argjson rpsPorReplica "$RPS_POR_REPLICA" --argjson filaLimite "$FILA_LIMITE" \
     --argjson rps "$RPS" --argjson fila "$FILA" --arg decisao "$DECISAO" --arg em "$(date -Iseconds)" \
     --slurpfile eventos "$EVENTOS" \
-    '{replicas:$replicas,replicasMin:$min,replicasMax:$max,requisicoesPorSegundo:$rps,mensagensNaFila:$fila,ultimaDecisao:$decisao,atualizadoEm:$em,eventos:($eventos|reverse|.[0:10])}' \
+    '{replicas:$replicas,replicasMin:$min,replicasMax:$max,rpsPorReplica:$rpsPorReplica,filaLimite:$filaLimite,requisicoesPorSegundo:$rps,mensagensNaFila:$fila,ultimaDecisao:$decisao,atualizadoEm:$em,eventos:($eventos|reverse|.[0:10])}' \
     > "$STATUS.tmp" && mv "$STATUS.tmp" "$STATUS"
 done

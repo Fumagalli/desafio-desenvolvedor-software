@@ -361,6 +361,38 @@ O compose não faz autoscaling. O plano:
 - Leitura: HPA por CPU ou por requisições por segundo, com cache e resposta 429 segurando o excedente.
 - Scale-down: janela de estabilização, para não derrubar réplicas em oscilação.
 
+## Autoscaling local (simulação)
+
+Simulação local das regras de autoscaling da nuvem, para acompanhar a escala do Consolidado no ambiente de desenvolvimento. Não é o autoscaling de produção: em produção, esse papel é do KEDA (escala os consumidores pelo tamanho da fila do RabbitMQ), do HPA ou do ECS Service Auto Scaling.
+
+O serviço `autoscaler` monta `/var/run/docker.sock`, o que dá controle total do Docker do host. Por isso ele só sobe com o perfil explícito:
+
+```bash
+docker compose --profile autoscaler up -d --build
+```
+
+Regras, em `infra/autoscaler/autoscaler.sh`:
+
+- A cada 5 s, lê as requisições totais do nginx em `/nginx_status` e calcula req/s. Lê também as mensagens da fila `consolidado-lancamento-registrado` no RabbitMQ.
+- Sobe para `ceil(req/s / 150)` réplicas. Se a fila passar de 100 mensagens, pede uma réplica a mais que a atual, independentemente do req/s. O resultado fica entre o mínimo e o máximo.
+- Reduz uma réplica por vez, e só depois de 30 s seguidos de carga baixa.
+- Se a métrica falhar, mantém as réplicas atuais e, ao voltar, mede um ciclo antes de decidir.
+
+Variáveis: `AUTOSCALER_MIN` (padrão 2), `AUTOSCALER_MAX` (padrão 4) e `AUTOSCALER_RPS_POR_REPLICA` (padrão 150). O intervalo de 5 s e a janela de redução de 30 s estão no script, sem exposição no compose.
+
+Para acompanhar:
+
+1. Subir com mínimo 1: `AUTOSCALER_MIN=1 docker compose --profile autoscaler up -d --build`.
+2. Painel em `http://localhost:8080`, no cartão Infraestrutura. Saldo e lista são buscados de novo quando passam de 5 s. Sem `--profile autoscaler`, o cartão mostra "autoscaler indisponível"; é o esperado.
+3. Logs do autoscaler: `docker compose logs -f autoscaler`.
+4. Carga por loja: `docker compose --profile carga run --rm --no-deps -e LOJAS=30,60,100,140,200 k6 run /scripts/lojas.js`.
+
+Premissa da carga por loja: 1 lançamento por segundo e 4 leituras por segundo em cada loja. É estimativa, não medição de loja real.
+
+Resultado relatado, sem arquivo versionado nesta entrega: com mínimo 1 e lojas em 30, 40 e 60, foram 31.498 requisições com zero falhas. O autoscaler subiu de 1 para 2 réplicas a partir de 151 req/s e desceu de 2 para 1 após 30 s sem carga. A escada até 200 lojas ainda não está medida.
+
+Acesso ao `/nginx_status`: o nginx aceita só redes privadas e nega as demais. Pelo host, a requisição passa pela NAT do Docker Desktop. Verificado neste ambiente, com HTTP 200 em `localhost:8082/nginx_status`. Isso é aceitável só em ambiente local.
+
 ## Plano de escala do banco (plano, não medido)
 
 O limite do banco não foi medido: gerador de carga e banco na mesma máquina mediriam a máquina, não o banco. O plano, em ordem:

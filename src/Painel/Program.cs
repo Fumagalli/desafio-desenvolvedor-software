@@ -15,5 +15,8 @@ builder.Services.AddScoped(sp => new HttpClient
 
 builder.Services.AddScoped<LancamentosApi>();
 builder.Services.AddScoped<ConsolidadoApi>();
+builder.Services.AddScoped<AutoscalerApi>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<PainelDoDia>();
 
 await builder.Build().RunAsync();

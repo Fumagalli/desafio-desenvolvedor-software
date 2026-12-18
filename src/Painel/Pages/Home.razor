@@ -1,7 +1,6 @@
 @page "/"
-@using System.Globalization
-@inject LancamentosApi Lancamentos
-@inject ConsolidadoApi Consolidado
+@implements IAsyncDisposable
+@inject PainelDoDia Painel
 
 <PageTitle>Fluxo de Caixa</PageTitle>
 
@@ -10,52 +9,63 @@
     <SaudeApis @ref="_saude" />
 </div>
 
+<Infraestrutura />
+
 <FormularioLancamento Registrado="AoRegistrarAsync" />
 
 <div class="d-flex gap-2 align-items-end mb-3">
     <div>
         <label class="form-label" for="dia">Dia</label>
-        <input id="dia" type="date" class="form-control" @bind="_data" @bind:after="CarregarAsync" />
+        <input id="dia" type="date" class="form-control" @bind="_data" @bind:after="SelecionarAsync" />
     </div>
-    <button class="btn btn-outline-secondary" @onclick="AtualizarAsync">Atualizar</button>
+    <button type="button" class="btn btn-link text-secondary" title="Atualizar agora" aria-label="Atualizar agora" @onclick="AtualizarAsync">
+        <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <path d="M8 3a5 5 0 1 0 4.546 2.914.5.5 0 0 1 .908-.417A6 6 0 1 1 8 2v1z" />
+            <path d="M8 4.466V.534a.25.25 0 0 1 .41-.192l2.36 1.966c.12.1.12.284 0 .384L8.41 4.658A.25.25 0 0 1 8 4.466z" />
+        </svg>
+    </button>
     <small class="text-muted pb-2">O saldo atualiza em alguns segundos após o lançamento.</small>
 </div>
 
-<ListaErros Erros="_erros" />
-
-@if (_saldo is not null)
+@foreach (var aviso in Painel.Avisos)
 {
-    <div class="row g-3 mb-3 text-center">
+    <div class="alert alert-warning py-2 small" role="status">@aviso</div>
+}
+
+@if (Painel.Saldo is { } saldo)
+{
+    <div class="row g-3 mb-1 text-center">
         <div class="col-md-4">
             <div class="card card-body">
                 <span class="text-muted">Créditos</span>
-                <strong class="h4 text-success">@Moeda(_saldo.TotalCreditos)</strong>
+                <strong class="h4 text-success">@Moeda(saldo.TotalCreditos)</strong>
             </div>
         </div>
         <div class="col-md-4">
             <div class="card card-body">
                 <span class="text-muted">Débitos</span>
-                <strong class="h4 text-danger">@Moeda(_saldo.TotalDebitos)</strong>
+                <strong class="h4 text-danger">@Moeda(saldo.TotalDebitos)</strong>
             </div>
         </div>
         <div class="col-md-4">
             <div class="card card-body">
                 <span class="text-muted">Saldo do dia</span>
-                <strong class="h4">@Moeda(_saldo.Saldo)</strong>
+                <strong class="h4">@Moeda(saldo.Saldo)</strong>
             </div>
         </div>
     </div>
+    <p class="text-muted small text-end">atualizado há @Painel.SegundosDesdeOSaldo s</p>
 }
 
-@if (_carregando)
+@if (Painel.Carregando)
 {
     <p class="text-muted" role="status">Carregando...</p>
 }
-else if (_lancamentos is { Count: 0 })
+else if (Painel.Lancamentos is { Count: 0 })
 {
     <p class="text-muted">Nenhum lançamento neste dia.</p>
 }
-else if (_lancamentos is not null)
+else if (Painel.Lancamentos is not null)
 {
     <table class="table table-striped">
         <thead>
@@ -66,7 +76,7 @@ else if (_lancamentos is not null)
             </tr>
         </thead>
         <tbody>
-            @foreach (var lancamento in _lancamentos)
+            @foreach (var lancamento in Painel.Lancamentos)
             {
                 <tr @key="lancamento.Id">
                     <td>@(lancamento.Tipo == "Debito" ? "Débito" : "Crédito")</td>
@@ -81,46 +91,52 @@ else if (_lancamentos is not null)
 @code {
     private static readonly CultureInfo Brasil = CultureInfo.GetCultureInfo("pt-BR");
 
+    private readonly PeriodicTimer _timer = new(TimeSpan.FromSeconds(1));
+    private Task _ciclo = Task.CompletedTask;
     private SaudeApis? _saude;
     private DateOnly _data = DateOnly.FromDateTime(DateTime.Today);
-    private SaldoDiario? _saldo;
-    private IReadOnlyList<Lancamento>? _lancamentos;
-    private bool _carregando;
-    private IReadOnlyList<string> _erros = [];
 
-    protected override Task OnInitializedAsync() => CarregarAsync();
+    protected override void OnInitialized() => _ciclo = RodarAsync();
 
-    private async Task AoRegistrarAsync(DateOnly data)
+    private async Task RodarAsync()
+    {
+        await SelecionarAsync();
+
+        while (await _timer.WaitForNextTickAsync())
+        {
+            if (Painel.Vencido)
+                await Painel.AtualizarAsync();
+
+            StateHasChanged();
+        }
+    }
+
+    private async Task SelecionarAsync()
+    {
+        var carga = Painel.SelecionarAsync(_data);
+        StateHasChanged();
+        await carga;
+        StateHasChanged();
+    }
+
+    private Task AoRegistrarAsync(DateOnly data)
     {
         _data = data;
-        await CarregarAsync();
+        return SelecionarAsync();
     }
 
     private async Task AtualizarAsync()
     {
-        await CarregarAsync();
+        await Painel.AtualizarAsync();
 
         if (_saude is not null)
             await _saude.AtualizarAsync();
     }
 
-    private async Task CarregarAsync()
+    public async ValueTask DisposeAsync()
     {
-        var dia = _data;
-        _carregando = true;
-        var lancamentos = Lancamentos.ListarAsync(dia);
-        var saldo = Consolidado.ObterSaldoAsync(dia);
-        var resultadoLancamentos = await lancamentos;
-        var resultadoSaldo = await saldo;
-
-        if (dia != _data)
-            return;
-
-        _carregando = false;
-        _lancamentos = resultadoLancamentos.Valor;
-        _saldo = resultadoSaldo.Valor;
-        _erros = [.. resultadoLancamentos.Erros.Select(erro => $"Lançamentos: {erro}"),
-                  .. resultadoSaldo.Sucesso ? Array.Empty<string>() : ["Saldo indisponível no momento. O registro de lançamentos não depende dele."]];
+        _timer.Dispose();
+        await _ciclo;
     }
 
     private static string Moeda(decimal valor) => valor.ToString("C", Brasil);

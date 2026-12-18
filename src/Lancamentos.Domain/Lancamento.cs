@@ -40,6 +40,6 @@ public sealed class Lancamento
         if (descricaoNormalizada?.Length > TamanhoMaximoDescricao)
             throw new DomainException("descricao", $"Descrição aceita no máximo {TamanhoMaximoDescricao} caracteres.");
 
-        return new Lancamento(Guid.CreateVersion7(), tipo, valor, data, descricaoNormalizada, criadoEm);
+        return new Lancamento(Guid.CreateVersion7(), tipo, valor + 0.00m, data, descricaoNormalizada, criadoEm);
     }
 }

@@ -22,6 +22,14 @@ internal sealed class LancamentoRepository(LancamentosDbContext contexto) : ILan
             .ToListAsync(cancellationToken);
 }
 
+internal sealed class ChavesIdempotencia(LancamentosDbContext contexto) : IChavesIdempotencia
+{
+    public Task<ChaveIdempotencia?> ObterAsync(string chave, CancellationToken cancellationToken) =>
+        contexto.ChavesIdempotencia.AsNoTracking().SingleOrDefaultAsync(x => x.Chave == chave, cancellationToken);
+
+    public void Adicionar(ChaveIdempotencia chave) => contexto.ChavesIdempotencia.Add(chave);
+}
+
 internal sealed class PublicadorEventos(IPublishEndpoint publishEndpoint) : IPublicadorEventos
 {
     public Task PublicarAsync(LancamentoRegistrado evento, CancellationToken cancellationToken) =>

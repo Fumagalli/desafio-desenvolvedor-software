@@ -2,6 +2,7 @@ using Lancamentos.Application;
 using Lancamentos.Domain;
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace Lancamentos.Infrastructure;
 
@@ -10,7 +11,26 @@ public sealed class LancamentosDbContext(DbContextOptions<LancamentosDbContext> 
 {
     public DbSet<Lancamento> Lancamentos => Set<Lancamento>();
 
-    public Task SalvarAsync(CancellationToken cancellationToken) => SaveChangesAsync(cancellationToken);
+    private const string RestricaoChaveIdempotencia = "pk_chaves_idempotencia";
+
+    public DbSet<ChaveIdempotencia> ChavesIdempotencia => Set<ChaveIdempotencia>();
+
+    public async Task SalvarAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException erro) when (erro.InnerException is PostgresException
+        {
+            SqlState: PostgresErrorCodes.UniqueViolation,
+            ConstraintName: RestricaoChaveIdempotencia
+        })
+        {
+            ChangeTracker.Clear();
+            throw new ChaveIdempotenciaDuplicadaException(erro);
+        }
+    }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -25,6 +45,13 @@ public sealed class LancamentosDbContext(DbContextOptions<LancamentosDbContext> 
         lancamento.Property(x => x.CriadoEm);
         lancamento.Ignore(x => x.ValorComSinal);
         lancamento.HasIndex(x => new { x.Data, x.Id });
+
+        var chave = modelBuilder.Entity<ChaveIdempotencia>();
+        chave.ToTable("chaves_idempotencia");
+        chave.HasKey(x => x.Chave).HasName(RestricaoChaveIdempotencia);
+        chave.Property(x => x.Chave).HasMaxLength(Application.ChaveIdempotencia.TamanhoMaximo);
+        chave.Property(x => x.Impressao).HasMaxLength(64);
+        chave.Property(x => x.LancamentoId);
 
         modelBuilder.AddInboxStateEntity();
         modelBuilder.AddOutboxMessageEntity();

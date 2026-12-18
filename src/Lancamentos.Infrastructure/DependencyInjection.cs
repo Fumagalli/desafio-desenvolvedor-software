@@ -37,6 +37,7 @@ public static class DependencyInjection
         });
 
         services.AddScoped<ILancamentoRepository, LancamentoRepository>();
+        services.AddScoped<IChavesIdempotencia, ChavesIdempotencia>();
         services.AddScoped<IPublicadorEventos, PublicadorEventos>();
         services.AddScoped<IUnidadeDeTrabalho>(provider => provider.GetRequiredService<LancamentosDbContext>());
         services.AddScoped<RegistrarLancamentoHandler>();

@@ -15,6 +15,12 @@ public interface IPublicadorEventos
     Task PublicarAsync(LancamentoRegistrado evento, CancellationToken cancellationToken);
 }
 
+public interface IChavesIdempotencia
+{
+    Task<ChaveIdempotencia?> ObterAsync(string chave, CancellationToken cancellationToken);
+    void Adicionar(ChaveIdempotencia chave);
+}
+
 public interface IUnidadeDeTrabalho
 {
     Task SalvarAsync(CancellationToken cancellationToken);

@@ -7,7 +7,7 @@ public class RegistrarLancamentoHandlerTests
 {
     private readonly Fake _fake = new();
 
-    private RegistrarLancamentoHandler Handler => new(_fake, _fake, _fake, TimeProvider.System);
+    private RegistrarLancamentoHandler Handler => new(_fake, _fake, _fake, _fake, TimeProvider.System);
 
     [Fact]
     public async Task Grava_e_publica_antes_de_salvar()
@@ -32,7 +32,7 @@ public class RegistrarLancamentoHandlerTests
         Assert.Empty(_fake.Chamadas);
     }
 
-    private sealed class Fake : ILancamentoRepository, IPublicadorEventos, IUnidadeDeTrabalho
+    private sealed class Fake : ILancamentoRepository, IPublicadorEventos, IUnidadeDeTrabalho, IChavesIdempotencia
     {
         public List<string> Chamadas { get; } = [];
         public LancamentoRegistrado? Evento { get; private set; }
@@ -57,5 +57,10 @@ public class RegistrarLancamentoHandlerTests
             Chamadas.Add("salvar");
             return Task.CompletedTask;
         }
+
+        public Task<ChaveIdempotencia?> ObterAsync(string chave, CancellationToken cancellationToken) =>
+            Task.FromResult<ChaveIdempotencia?>(null);
+
+        public void Adicionar(ChaveIdempotencia chave) => Chamadas.Add("chave");
     }
 }

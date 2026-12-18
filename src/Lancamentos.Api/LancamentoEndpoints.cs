@@ -2,6 +2,7 @@ using FluxoCaixa.Contracts;
 using System.Text.Json.Nodes;
 using Lancamentos.Application;
 using Lancamentos.Domain;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.OpenApi;
 
 namespace Lancamentos.Api;
@@ -22,16 +23,21 @@ internal static class LancamentoEndpoints
     {
         var grupo = app.MapGroup("/lancamentos");
 
-        grupo.MapPost("/", async (RegistrarLancamentoRequest request, RegistrarLancamentoHandler handler, CancellationToken cancellationToken) =>
+        grupo.MapPost("/", async (
+            RegistrarLancamentoRequest request,
+            [FromHeader(Name = "Idempotency-Key")] string? chave,
+            RegistrarLancamentoHandler handler,
+            CancellationToken cancellationToken) =>
         {
-            var comando = new RegistrarLancamentoCommand(request.Tipo, request.Valor, request.Data, request.Descricao);
+            var comando = new RegistrarLancamentoCommand(request.Tipo, request.Valor, request.Data, request.Descricao, chave);
             var lancamento = await handler.ExecutarAsync(comando, cancellationToken);
             return Results.Created($"/lancamentos/{lancamento.Id}", LancamentoResponse.De(lancamento));
         })
             .WithSummary("Registra um crédito ou débito")
-            .WithDescription("Tipo Credito ou Debito, valor positivo com até 2 casas, data yyyy-MM-dd e descrição opcional de até 200 caracteres.")
+            .WithDescription("Tipo Credito ou Debito, valor positivo com até 2 casas, data yyyy-MM-dd e descrição opcional de até 200 caracteres. Com o cabeçalho Idempotency-Key, repetir o mesmo corpo devolve o mesmo lançamento; corpo diferente devolve 422.")
             .Produces<LancamentoResponse>(StatusCodes.Status201Created)
             .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity)
             .AddOpenApiOperationTransformer((operation, _, _) =>
             {
                 if (operation.RequestBody?.Content?.TryGetValue("application/json", out var conteudo) is true)

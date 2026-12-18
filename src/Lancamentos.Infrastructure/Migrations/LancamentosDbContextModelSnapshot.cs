@@ -22,6 +22,26 @@ namespace Lancamentos.Infrastructure.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Lancamentos.Application.ChaveIdempotencia", b =>
+                {
+                    b.Property<string>("Chave")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Impressao")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("LancamentoId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Chave")
+                        .HasName("pk_chaves_idempotencia");
+
+                    b.ToTable("chaves_idempotencia", (string)null);
+                });
+
             modelBuilder.Entity("Lancamentos.Domain.Lancamento", b =>
                 {
                     b.Property<Guid>("Id")

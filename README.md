@@ -164,9 +164,7 @@ A variável `TESTCONTAINERS_HOST_OVERRIDE` é necessária no Docker Desktop. Em 
 
 ### Lançamentos
 
-Contrato: `POST /lancamentos` recebe `tipo` (`Credito` ou `Debito`), `valor` (decimal positivo, com no máximo 2 casas), `data` (`AAAA-MM-DD`), `descricao` (opcional, até 200 caracteres) e `origem` (opcional, texto livre de até 50 caracteres, por exemplo `caixa`).
-
-Evento `LancamentoRegistrado` (`src/FluxoCaixa.Contracts/LancamentoRegistrado.cs`): `LancamentoId`, `Data`, `Tipo`, `Valor`, `RegistradoEm` e `Origem`. `Origem` é opcional e aditiva: quem consome o evento sem esse campo continua funcionando. A descrição não é publicada no evento.
+Contrato: `POST /lancamentos` recebe `tipo` (`Credito` ou `Debito`), `valor` (decimal positivo, com no máximo 2 casas), `data` (`AAAA-MM-DD`) e `descricao` (opcional, até 200 caracteres).
 
 Registrar um crédito:
 

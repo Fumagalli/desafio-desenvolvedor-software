@@ -31,7 +31,7 @@ Decisões técnicas e seus motivos estão em [docs/adr/](docs/adr/). Os requisit
 **Entregas adicionais**
 
 - Painel de saldo: entregue (commit `ee64017`), em `http://localhost:8080`. Detalhes em [Painel de saldo](#painel-de-saldo).
-- Observabilidade com OpenTelemetry: entregue, com trace ponta a ponta verificado (relatado em 18/12, fora do repositório). Detalhes em [Observabilidade com OpenTelemetry](#observabilidade-com-opentelemetry).
+- Observabilidade com OpenTelemetry: entregue, com trace ponta a ponta versionado em `tests/observabilidade/trace-post-lancamento.json`. Detalhes em [Observabilidade com OpenTelemetry](#observabilidade-com-opentelemetry).
 - Reprocessamento da fila de erro: implementado e testado na movimentação entre filas. Detalhes em [Reprocessamento da fila de erro](#reprocessamento-da-fila-de-erro).
 - Duas réplicas do Consolidado atrás de nginx: entregues (commit `ee64017`). Com a mesma queda, 23,58% de falha com uma instância e 0,00% com duas réplicas. Detalhes em [RNF2](#requisitos-não-funcionais).
 
@@ -212,7 +212,7 @@ As duas APIs exportam traces por OTLP para o Jaeger, em `http://localhost:16686`
 
 O trace esperado do registro de um lançamento vai do `POST /lancamentos` até a gravação no outbox, a publicação no RabbitMQ e o consumo pelo Consolidado.
 
-Status: verificado, relatado em 18/12, fora do repositório, sobre o commit `ee64017`. Um POST gerou no Jaeger um único trace com 9 spans, atravessando `lancamentos-api` e `consolidado-api`: `POST /lancamentos` -> PostgreSQL -> envio do outbox -> envio de `LancamentoRegistrado` -> processamento do outbox -> recebimento no consumidor do Consolidado -> PostgreSQL. O Jaeger respondeu 200 em `http://localhost:16686`. O arquivo do trace não foi versionado.
+Status: entregue. O trace de um POST está em `tests/observabilidade/trace-post-lancamento.json` (traceID `3aeebb3399a14ea0254b4a732950d077`, 9 spans: 5 de `lancamentos-api` e 4 de `consolidado-api`), no commit `e81bf61`. A cadeia vai de `POST /lancamentos` até o processamento no consumidor do Consolidado, passando pelo outbox e pelo RabbitMQ.
 
 ### Reprocessamento da fila de erro
 
@@ -283,13 +283,12 @@ As decisões técnicas, com contexto, alternativas descartadas e consequências,
 Estes itens não fazem parte da entrega atual.
 
 - Medir a ingestão a 50 eventos por segundo.
-- Desligar ou proteger o Swagger UI em produção real.
-- Proteger `/admin` e o Swagger UI com autenticação antes de qualquer uso real.
+- Desligar ou proteger o Swagger UI e a rota `/admin` em produção real, com autenticação.
 - Reconstrução da projeção do Consolidado a partir do histórico de eventos.
-- Cache distribuído, caso o Consolidado rode em mais de uma instância.
-- Teste de carga automatizado para RNF1 e RNF2, com resultados versionados.
+- Cache distribuído para eliminar a divergência de até 5 s entre réplicas.
+- Executar a carga no CI.
 - Autenticação e autorização nos endpoints.
 - Mais de um lojista, com `LojistaId` no domínio, na projeção e nas chaves (ver ADR 0007).
 - Rotina automática para reprocessar mensagens da DLQ, sem chamada manual.
 - Política de retenção ou arquivamento da tabela de mensagens processadas (ver ADR 0008).
-- Versionamento da API e contrato OpenAPI publicado.
+- Versionamento da API.

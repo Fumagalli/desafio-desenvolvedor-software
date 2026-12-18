@@ -266,6 +266,8 @@ A ingestão a 50 eventos por segundo não foi medida.
 
 ## Capacidade e quando escalar
 
+### Leitura
+
 Medição de leitura com datas variadas: 365 datas de 2026 sorteadas ao acaso, o que reduz o acerto do cache de 5 s. A fração das requisições que chega ao banco não foi medida. Duas réplicas do Consolidado atrás de nginx, 30 s por patamar, com o gerador de carga na mesma máquina. Resultados em `tests/carga/resultado/capacidade-<rate>.json`, no commit `752230d`.
 
 | req/s | requisições | falha | p95 | tipo de falha |
@@ -299,6 +301,25 @@ docker compose --profile carga run --rm --no-deps -e DATAS_VARIADAS=1 -e RATE=40
 ```
 
 Ressalva: a medição foi feita numa máquina de desenvolvimento, com o gerador de carga no mesmo host. Produção pede medição no ambiente-alvo.
+
+### Jornada de caixas, escrita e consistência
+
+Cada usuário virtual é um caixa: lança um crédito (60% das vezes) ou um débito, de valor aleatório, lista o dia e consulta o saldo, com pausa de 1 a 3 s entre as ações. Duas réplicas do Consolidado atrás de nginx, com a `lancamentos-api` de pé. No fim, o script confere se o saldo consolidado do dia é igual à soma, em centavos, dos lançamentos que receberam 201. Scripts `tests/carga/caixas.js` e `tests/carga/caixas.sh`, para rodar em Git Bash, WSL ou Linux. Todas as medições são posteriores à correção do outbox (commit `22e1288`).
+
+| cenário | pausa | duração | lançamentos | taxa (k6) | falha do POST | p95 do POST | saldo conferido |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 20 caixas | 1-3 s | 45 s | 452 | 9,5/s | 0,00% | 6,88 ms | 37.551,86 |
+| 50 caixas | 1-3 s | 45 s | 1142 | 23,9/s | 0,00% | 8,98 ms | 137.325,00 |
+| 100 caixas | 1-3 s | 45 s | 2290 | 48,0/s | 0,00% | 24,54 ms | 282.890,34 |
+| pico de hipermercado, 40 caixas | 90-150 s | 180 s | 45 | 0,2/s | 0,00% | 200,03 ms | 17.342,17 |
+
+O saldo conferido é a soma dos lançamentos aceitos, recalculada a partir dos contadores de centavos dos arquivos `tests/carga/resultado/caixas-*.json`: os quatro cenários fecham ao centavo. O script também confere o saldo do consolidado contra essa soma; o tempo que levou para fechar foi de 0 a 1 s, pelo registro do script, que não está versionado.
+
+O cenário de pico representa a estimativa de um hipermercado, e não a taxa máxima. O p95 de POST do pico é mais alto que nos demais, por haver poucas requisições e conexões frias; essa explicação é hipótese não verificada. Ainda assim, o pico ficou abaixo do limiar de 500 ms do script.
+
+Leitura: com 100 caixas, a taxa de 48 lançamentos por segundo fica um pouco abaixo dos 50 por segundo da meta de ingestão, sem falha e sem perda, e cerca de 48 vezes acima do pico estimado de um hipermercado (cerca de 1 por segundo).
+
+A medição de 5 caixas da rodada anterior à correção do outbox não entra nesta tabela.
 
 ## Volume de referência (estimativa)
 

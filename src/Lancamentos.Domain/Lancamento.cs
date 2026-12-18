@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using System.Text.RegularExpressions;
 using FluxoCaixa.Contracts;
 namespace Lancamentos.Domain;
@@ -49,6 +50,7 @@ public sealed partial class Lancamento
             throw new DomainException("data", $"Data deve estar entre {DiasRetroativosMaximos} dias atrás e {DiasFuturosMaximos} dia à frente, em UTC.");
 
         RejeitarControle(descricao, "descricao");
+        RejeitarFormatacaoInvisivel(descricao, "descricao");
 
         var descricaoNormalizada = string.IsNullOrWhiteSpace(descricao) ? null : descricao.Trim();
 
@@ -65,6 +67,14 @@ public sealed partial class Lancamento
 
     [GeneratedRegex(@"^[a-z0-9][a-z0-9-]{0,49}\z")]
     private static partial Regex FormatoDaOrigem();
+
+    private static void RejeitarFormatacaoInvisivel(string? texto, string campo)
+    {
+        const int JuncaoDeEmoji = 0x200D;
+
+        if (texto?.EnumerateRunes().Any(r => r.Value != JuncaoDeEmoji && Rune.GetUnicodeCategory(r) == UnicodeCategory.Format) is true)
+            throw new DomainException(campo, $"O campo {campo} não aceita caracteres invisíveis de formatação.");
+    }
 
     private static void RejeitarControle(string? texto, string campo)
     {

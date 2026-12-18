@@ -113,6 +113,28 @@ public class LancamentoTests
         Assert.Equal(campo, excecao.Campo);
     }
 
+    [Theory]
+    [InlineData("venda \u202E adnev")]
+    [InlineData("ven\u200Bda")]
+    [InlineData("\uFEFFvenda")]
+    public void Registrar_com_caractere_invisivel_de_formatacao_falha(string descricao)
+    {
+        var excecao = Assert.Throws<DomainException>(() =>
+            Lancamento.Registrar(TipoLancamento.Credito, 1m, Data, descricao, Agora));
+
+        Assert.Equal("descricao", excecao.Campo);
+    }
+
+    [Theory]
+    [InlineData("família \U0001F468\u200D\U0001F469\u200D\U0001F467")]
+    [InlineData("coração \u2764\uFE0F")]
+    public void Registrar_aceita_emoji_composto(string descricao)
+    {
+        var lancamento = Lancamento.Registrar(TipoLancamento.Credito, 1m, Data, descricao, Agora);
+
+        Assert.Equal(descricao, lancamento.Descricao);
+    }
+
     [Fact]
     public void Registrar_aceita_acentos_e_pontuacao()
     {

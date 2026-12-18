@@ -1,5 +1,9 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/Consolidado.Api/Consolidado.Api.csproj" />
+    <Project Path="src/Consolidado.Application/Consolidado.Application.csproj" />
+    <Project Path="src/Consolidado.Domain/Consolidado.Domain.csproj" />
+    <Project Path="src/Consolidado.Infrastructure/Consolidado.Infrastructure.csproj" />
     <Project Path="src/FluxoCaixa.Contracts/FluxoCaixa.Contracts.csproj" />
     <Project Path="src/Lancamentos.Api/Lancamentos.Api.csproj" />
     <Project Path="src/Lancamentos.Application/Lancamentos.Application.csproj" />
@@ -7,6 +11,7 @@
     <Project Path="src/Lancamentos.Infrastructure/Lancamentos.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Consolidado.Tests/Consolidado.Tests.csproj" />
     <Project Path="tests/Lancamentos.Application.Tests/Lancamentos.Application.Tests.csproj" />
     <Project Path="tests/Lancamentos.Domain.Tests/Lancamentos.Domain.Tests.csproj" />
   </Folder>

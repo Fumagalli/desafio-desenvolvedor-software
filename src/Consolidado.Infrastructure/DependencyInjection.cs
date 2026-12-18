@@ -1,0 +1,41 @@
+using Consolidado.Application;
+using MassTransit;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Consolidado.Infrastructure;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddInfraestrutura(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddDbContext<ConsolidadoDbContext>(options =>
+            options.UseNpgsql(configuration.GetConnectionString("Consolidado")));
+        services.AddScoped<ISaldoRepository, SaldoRepository>();
+        services.AddScoped<AplicarLancamentoHandler>();
+
+        services.AddMassTransit(bus =>
+        {
+            bus.AddConsumer<LancamentoRegistradoConsumer>();
+            bus.UsingRabbitMq((context, rabbit) =>
+            {
+                rabbit.Host(new Uri(configuration.GetConnectionString("RabbitMq")!));
+                rabbit.ReceiveEndpoint("consolidado-lancamento-registrado", endpoint =>
+                {
+                    endpoint.UseMessageRetry(retry => retry.Exponential(
+                        5, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(2)));
+                    endpoint.ConfigureConsumer<LancamentoRegistradoConsumer>(context);
+                });
+            });
+        });
+
+        return services;
+    }
+
+    public static async Task AplicarMigracoesAsync(this IServiceProvider services)
+    {
+        await using var escopo = services.CreateAsyncScope();
+        await escopo.ServiceProvider.GetRequiredService<ConsolidadoDbContext>().Database.MigrateAsync();
+    }
+}

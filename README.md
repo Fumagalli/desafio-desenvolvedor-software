@@ -104,9 +104,9 @@ Portas expostas no host, conforme `docker-compose.yml`. Os bancos PostgreSQL nã
 | Painel de saldo | `http://localhost:8080` | interface em Blazor WebAssembly |
 | Jaeger (traces) | `http://localhost:16686` | |
 | RabbitMQ (AMQP) | `localhost:5672` | |
-| Painel do RabbitMQ | `http://localhost:15672` | usuário e senha `guest` |
+| Painel do RabbitMQ | `http://localhost:15672` | usuário `fluxocaixa`, senha `fluxocaixa-local`, definidos por `RABBITMQ_USER` e `RABBITMQ_PASS` |
 
-As credenciais são de desenvolvimento local e estão no `docker-compose.yml`. A rota de administração `POST /admin/dlq/reprocessar` exige o cabeçalho `X-Api-Key`. O valor vem da variável `ADMIN_API_KEY`, que entra no serviço como `Admin__ApiKey`, com o padrão `chave-local-desafio`, só para uso local. Sem chave configurada, a rota responde 401.
+As portas publicadas respondem só em `127.0.0.1`: a stack não é acessível a partir de outros computadores da rede. As credenciais do broker são de desenvolvimento local e estão no `docker-compose.yml`; o usuário `guest` padrão do RabbitMQ não é usado. A rota de administração `POST /admin/dlq/reprocessar` exige o cabeçalho `X-Api-Key`. O valor vem da variável `ADMIN_API_KEY`, que entra no serviço como `Admin__ApiKey`, com o padrão `chave-local-desafio`, só para uso local. Sem chave configurada, a rota responde 401.
 
 Rodar a suíte rápida, de testes unitários e de integração, na raiz do repositório:
 
@@ -479,6 +479,15 @@ O limite do banco não foi medido: gerador de carga e banco na mesma máquina me
 - Escala vertical.
 - Upsert em lote no consumidor.
 - Particionamento ou sharding por loja. Isso também elimina a linha quente do dia: a linha de `saldo_diario` que todas as escritas do dia atualizam.
+
+## Segurança e escopo
+
+- As APIs de lançamento e de saldo não têm autenticação de usuário nesta versão. Qualquer cliente que alcance a porta pode registrar lançamentos ou consultar saldos. As portas publicadas ficam só em `127.0.0.1`, o que limita o acesso a este computador.
+- Desenho de produção, não implementado aqui: autenticação OIDC com JWT validado no gateway; idempotência por cliente, em vez do escopo global de `Idempotency-Key` (ADR 0009); segredos num gerenciador, como Secrets Manager ou Key Vault, no lugar de valores no compose.
+- O cabeçalho `X-Api-Key` protege só as rotas administrativas, a reconciliação e o reprocessamento da DLQ. O valor padrão `chave-local-desafio` existe para o README rodar sem configuração. Em produção a chave é obrigatória, e o padrão não pode ser usado.
+- O mapeamento de `/var/run/docker.sock` no compose serve só à simulação local do autoscaler. Em produção, o escalonamento não acessa o socket do Docker.
+- Escolhas do desafio, declaradas: as actions do CI estão sem pin por SHA (`actions/checkout@v4`), a imagem `grafana/k6` não tem versão fixa e o exportador Prometheus é beta (`1.22.0-beta.1`).
+- Em produção, a amostragem de traces guardaria 100% dos erros e das requisições lentas, e uma fração das requisições normais. Nesta versão não há amostragem configurada no código (nenhum `Sampler` nos serviços), e o padrão do SDK envia todos os traces ao Jaeger.
 
 ## Decisões
 

@@ -34,7 +34,7 @@ Decisões técnicas e seus motivos estão em [docs/adr/](docs/adr/). Os requisit
 
 - Painel de saldo: entregue (commit `ee64017`), em `http://localhost:8080`. Detalhes em [Painel de saldo](#painel-de-saldo).
 - Observabilidade com OpenTelemetry: entregue, com trace ponta a ponta versionado em `tests/observabilidade/trace-post-lancamento.json`. Detalhes em [Observabilidade com OpenTelemetry](#observabilidade-com-opentelemetry).
-- Reprocessamento da fila de erro: implementado e testado na movimentação entre filas. Detalhes em [Reprocessamento da fila de erro](#reprocessamento-da-fila-de-erro).
+- Reprocessamento da fila de erro: entregue e provado de ponta a ponta. A mensagem que falhou entra no saldo uma única vez depois do reprocessamento. Detalhes em [Reprocessamento da fila de erro](#reprocessamento-da-fila-de-erro).
 - Duas réplicas do Consolidado atrás de nginx: entregues (commit `ee64017`). Com a mesma queda, 23,58% de falha com uma instância e 0,00% com duas réplicas. Detalhes em [RNF2](#requisitos-não-funcionais).
 
 **Melhorias futuras** (não fazem parte da entrega): ver a seção própria no fim deste documento.
@@ -134,7 +134,7 @@ Validação feita em 18/12, às 12h31, a partir de um `git clone` limpo da branc
 MSYS_NO_PATHCONV=1 docker run --rm -v "<pasta-do-clone>":/src -w /src -v /var/run/docker.sock:/var/run/docker.sock -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal mcr.microsoft.com/dotnet/sdk:10.0 dotnet test FluxoCaixa.slnx
 ```
 
-Resultado na validação das 12h31, antes do merge do autoscaler: 32 testes aprovados, 0 falhas. Depois do merge, a suíte tem 43 testes (Domain 14, Application 2, Consolidado 5, Painel 14, integração 3 + 5), todos aprovados. Esse número é relato do autor, não reexecutado nesta revisão.
+Resultado na validação das 12h31, antes do merge do autoscaler: 32 testes aprovados, 0 falhas. Depois do merge e da prova da DLQ, a suíte tem 44 testes (Domain 14, Application 2, Consolidado 5, Painel 14, integração 3 + 6), todos aprovados. Esse número é relato do autor, não reexecutado nesta revisão.
 
 A variável `TESTCONTAINERS_HOST_OVERRIDE` é necessária no Docker Desktop. Em Linux, a hipótese é que funcione sem ela; isso não foi verificado.
 
@@ -241,7 +241,7 @@ Status: entregue. O trace de um POST está em `tests/observabilidade/trace-post-
 curl -i -X POST http://localhost:8082/admin/dlq/reprocessar
 ```
 
-O teste de integração `ReprocessamentoFilaDeErroTests` prova apenas a movimentação: as mensagens saem da fila de erro e voltam para a fila principal. Não prova que, depois disso, o saldo seja consolidado com sucesso.
+Dois testes de integração cobrem a rota. `ReprocessamentoFilaDeErroTests` prova a movimentação: as mensagens saem da fila de erro e voltam para a fila principal. `ReprocessamentoConsolidaSaldoTests` prova a consolidação de ponta a ponta: a tabela de saldo fica indisponível, a mensagem cai na fila de erro, a tabela volta, o reprocessamento devolve 1, o saldo passa a 10,00, o reenvio do mesmo evento não soma e a fila de erro fica zerada.
 
 A rota não tem autenticação e está exposta em Production, de propósito, para a avaliação. Em uso real ela deve ser protegida ou desligada.
 

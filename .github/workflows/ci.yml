@@ -21,11 +21,10 @@ jobs:
         run: dotnet build FluxoCaixa.slnx --no-restore --configuration Release
 
       - name: Testes unitários e de integração
-        run: dotnet test FluxoCaixa.slnx --no-build --configuration Release --filter "FullyQualifiedName!~E2E"
+        run: dotnet test FluxoCaixa.slnx --no-build --configuration Release --filter "Category!=E2E"
 
       - name: Testes E2E
-        if: hashFiles('tests/E2E/**') != ''
-        run: dotnet test FluxoCaixa.slnx --no-build --configuration Release --filter "FullyQualifiedName~E2E"
+        run: dotnet test tests/E2E --configuration Release
 
   fumaca:
     runs-on: ubuntu-latest

@@ -24,7 +24,7 @@ Decisões técnicas e seus motivos estão em [docs/adr/](docs/adr/). Os requisit
 - RNF2 na leitura, medido em 18/12 com a stack estável, a 50 req/s por 60 s e 3001 requisições em cada cenário: uma data (com cache) teve 0,00% de falha e p95 de 1,17 ms; datas variadas (consulta ao banco) tiveram 0,00% de falha e p95 de 3,61 ms.
 - Swagger UI das duas APIs responde 200 no compose (commit `08bfabf`).
 - Ingestão acima de 50 eventos por segundo, medida: 65 lançamentos por segundo, com 100 caixas e 60 s, 4.027 lançamentos, 0 falhas no POST e p95 de 13,48 ms (`tests/carga/resultado/caixas-ingestao-acima-50.json`). O saldo consolidado fechou ao centavo, 479.580,42, 0 s depois do fim da carga, conforme a mensagem do commit `0c58088`. Consumo e consolidação acompanharam acima de 50/s. A escada de lojas (ver [Autoscaling](#autoscaling)) prova POSTs a até 200/s, sem conferência de saldo.
-- Verificação em ambiente limpo, em 18/12 às 12h31: build sem cache, subida com volumes novos, roteiro de uso e testes em contêiner. Ver [Verificação em ambiente limpo](#verificação-em-ambiente-limpo).
+- Verificação em ambiente limpo, em 18/12, no commit `967003a`: build sem cache, subida com volumes novos, roteiro de uso e testes em contêiner. Ver [Verificação em ambiente limpo](#verificação-em-ambiente-limpo).
 
 **Pendências**
 
@@ -134,18 +134,24 @@ docker compose --profile carga run --rm k6
 
 ## Verificação em ambiente limpo
 
-Validação feita em 18/12, às 12h31, a partir de um `git clone` limpo da branch, sem volumes e sem cache de imagens:
+Validação feita em 18/12, em máquina do zero, a partir de um `git clone` limpo do commit `967003a`:
 
-1. `docker compose build --no-cache --pull`: concluído em 57 s, sem erros.
+1. `docker compose build --no-cache --pull`: concluído em 4 min 10 s, sem erros.
 2. `docker compose up -d`, com volumes novos.
-3. Roteiro de uso: `/health` dos dois serviços respondeu 200; o painel em `http://localhost:8080`, o Swagger das duas APIs e o Jaeger em `http://localhost:16686` responderam 200; `POST /lancamentos` com crédito de 200 e débito de 50,25 respondeu 201; valor negativo respondeu 400; o saldo de 2026-12-17, de 149,75, foi consultado pela API e pelo painel.
+3. Roteiro de uso, com as saídas:
+   - `POST /lancamentos` com `Idempotency-Key: a1`: 201; o mesmo envio de novo: 201, sem novo lançamento; `a1` com outro corpo: 422.
+   - Débito: 201. Valor negativo: 400.
+   - Saldo de 2027-05-20: créditos 200.00, débitos 50.25, saldo 149.75, igual pela API e pelo painel.
+   - `GET /admin/reconciliacao/2027-05-20` sem chave: 401. Com `X-Api-Key: chave-local-desafio`: `situacao` `ok`, com 200.00, 50.25 e 149.75 nos dois lados.
+   - `POST /admin/dlq/reprocessar` sem chave: 401.
+   - `/health/live` e `/health/ready` respondem 200 nas duas APIs. `/metrics` responde 200. Swagger responde 200 nas duas APIs. O painel responde 200.
 4. Testes dentro de um contêiner do SDK, sem cache local da imagem. No Git Bash, o comando foi:
 
 ```bash
 MSYS_NO_PATHCONV=1 docker run --rm -v "<pasta-do-clone>":/src -w /src -v /var/run/docker.sock:/var/run/docker.sock -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal mcr.microsoft.com/dotnet/sdk:10.0 dotnet test FluxoCaixa.slnx
 ```
 
-Resultado na validação das 12h31, antes do merge do autoscaler: 32 testes aprovados, 0 falhas. Depois do merge e da prova da DLQ, a suíte tem 44 testes (Domain 14, Application 2, Consolidado 5, Painel 14, integração 3 + 6), todos aprovados. Verificado pela revisão no commit `e4fec1f`: 44 aprovados, saída 0.
+Resultado no commit `967003a`, verificado pela revisão em clone limpo: 81 de 81 aprovados, saída 0. Por projeto: Lancamentos.Domain.Tests 14, Lancamentos.Application.Tests 2, Consolidado.Tests 5, Painel.Tests 19, Lancamentos.IntegrationTests 13, Consolidado.IntegrationTests 26 e E2E 2.
 
 A variável `TESTCONTAINERS_HOST_OVERRIDE` é necessária no Docker Desktop. Em Linux, a hipótese é que funcione sem ela; isso não foi verificado.
 
@@ -186,11 +192,11 @@ Reenvio sem duplicar, com o cabeçalho opcional `Idempotency-Key` (até 200 cara
 ```bash
 curl -i -X POST http://localhost:8081/lancamentos \
   -H "Content-Type: application/json" \
-  -H "Idempotency-Key: venda-2026-12-17-0001" \
+  -H "Idempotency-Key: a1" \
   -d '{"tipo":"Credito","valor":10,"data":"2026-12-17"}'
 ```
 
-A chave é gravada na tabela `chaves_idempotencia`, na mesma transação do lançamento e da publicação no outbox. O teste de concorrência em `tests/Lancamentos.IntegrationTests/IdempotenciaTests.cs` envia 20 requisições simultâneas com a mesma chave e confere que criam um lançamento e um evento. As chaves não expiram. Este exemplo ainda não foi executado contra a stack.
+A chave é gravada na tabela `chaves_idempotencia`, na mesma transação do lançamento e da publicação no outbox. O teste de concorrência em `tests/Lancamentos.IntegrationTests/IdempotenciaTests.cs` envia 20 requisições simultâneas com a mesma chave e confere que criam um lançamento e um evento. As chaves não expiram. Na verificação de 18/12, no commit `967003a`, o roteiro usou a chave `a1`: 201, 201 no reenvio com o mesmo corpo, e 422 com corpo diferente (ver [Verificação em ambiente limpo](#verificação-em-ambiente-limpo)).
 
 Consultar um lançamento pelo identificador:
 
@@ -235,10 +241,10 @@ Resposta executada em 18/12:
 Reconciliação, rota administrativa com o cabeçalho `X-Api-Key`: compara o saldo consolidado do dia com os totais de `GET /lancamentos/totais` do serviço de Lançamentos. A resposta traz `situacao`, que é `ok` quando créditos e débitos batem e `divergente` quando não batem, e os créditos, débitos e saldo dos dois lados, em `consolidado` e `lancamentos`. Sem chave, responde 401. Se o serviço de Lançamentos não responder, responde 502.
 
 ```bash
-curl -i http://localhost:8082/admin/reconciliacao/2026-12-17 -H "X-Api-Key: chave-local-desafio"
+curl -i http://localhost:8082/admin/reconciliacao/2027-05-20 -H "X-Api-Key: chave-local-desafio"
 ```
 
-Logo depois de um lançamento, a reconciliação pode acusar `divergente` até o evento ser consumido. O corpo desse exemplo ainda não foi executado contra a stack. A variável `Lancamentos__Url`, no compose, aponta o Consolidado para o serviço de Lançamentos. Os testes estão em `tests/Consolidado.IntegrationTests/ReconciliacaoTests.cs`.
+Logo depois de um lançamento, a reconciliação pode acusar `divergente` até o evento ser consumido. Executado na verificação de 18/12, no commit `967003a`: `situacao` `ok`, com 200.00, 50.25 e 149.75 nos dois lados. A variável `Lancamentos__Url`, no compose, aponta o Consolidado para o serviço de Lançamentos. Os testes estão em `tests/Consolidado.IntegrationTests/ReconciliacaoTests.cs`.
 
 ## Documentação da API
 
@@ -484,7 +490,7 @@ As decisões técnicas, com contexto, alternativas descartadas e consequências,
 - [ADR 0008: Idempotência do consumidor por tabela de mensagens processadas](docs/adr/0008-idempotencia-do-consumidor.md)
 - [ADR 0009: Trade-offs assumidos na entrega](docs/adr/0009-trade-offs-da-entrega.md)
 - Data do lançamento: é a data local da loja, informada pelo cliente no corpo do `POST /lancamentos`. O serviço grava essa data como veio, sem recalculá-la pelo relógio do servidor, e o saldo do dia usa essa data. Consequência: um cliente com relógio errado ou fuso diferente lança no dia errado, e o serviço não valida isso.
-- Ajuste de configuração do RabbitMQ (commit `795d3ba`): o uso de CPU em repouso caiu de picos de cerca de 420% para cerca de 1%, segundo medição feita em 18/12.
+- Ajuste de configuração do RabbitMQ (commit `795d3ba`): relato do autor, sem artefato versionado, de que o uso de CPU em repouso caiu de picos de cerca de 420% para cerca de 1%.
 - Outbox com ReadCommitted e QueryDelay de 100 ms (commit `22e1288`): sob escrita concorrente, o isolamento RepeatableRead padrão gerava erro 40001 e travava a entrega (234 de 1000 eventos em 60 s, na medição da correção). Com a mudança, 1000 de 1000 em 6 s. Prova: `tests/Lancamentos.IntegrationTests/OutboxSobConcorrenciaTests.cs`. Trade-off: consulta ao banco a cada 100 ms com o outbox ocioso.
 
 ## Melhorias futuras

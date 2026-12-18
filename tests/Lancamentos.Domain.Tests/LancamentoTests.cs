@@ -43,14 +43,14 @@ public class LancamentoTests
 
         Assert.Equal(0.01m, minimo.Valor);
         Assert.Equal(descricao, minimo.Descricao);
-        Assert.Equal(Lancamento.ValorMaximo, maximo.Valor);
+        Assert.Equal(1_000_000.00m, maximo.Valor);
     }
 
     [Theory]
     [InlineData("0")]
     [InlineData("-1")]
     [InlineData("1.001")]
-    [InlineData("10000000000000000")]
+    [InlineData("1000000.01")]
     public void Registrar_com_valor_invalido_falha(string valor)
     {
         var excecao = Assert.Throws<DomainException>(() => Lancamento.Registrar(

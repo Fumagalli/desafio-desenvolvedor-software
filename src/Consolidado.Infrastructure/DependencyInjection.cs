@@ -5,6 +5,7 @@ using MassTransit;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 
 namespace Consolidado.Infrastructure;
 
@@ -37,6 +38,7 @@ public static class DependencyInjection
                     endpoint.UseMessageRetry(retry =>
                     {
                         retry.Ignore<DomainException>();
+                        retry.Ignore<PostgresException>(erro => erro.SqlState == PostgresErrorCodes.NumericValueOutOfRange);
                         retry.Exponential(5, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(2));
                     });
                     endpoint.ConfigureConsumer<LancamentoRegistradoConsumer>(context);

@@ -1,10 +1,11 @@
+using System.Globalization;
 using FluxoCaixa.Contracts;
 namespace Lancamentos.Domain;
 
 public sealed class Lancamento
 {
     public const int TamanhoMaximoDescricao = 200;
-    public const decimal ValorMaximo = 9_999_999_999_999_999.99m;
+    public const decimal ValorMaximo = 1_000_000.00m;
 
     private Lancamento(Guid id, TipoLancamento tipo, decimal valor, DateOnly data, string? descricao, DateTimeOffset criadoEm)
     {
@@ -30,7 +31,7 @@ public sealed class Lancamento
             throw new DomainException("tipo", "Tipo deve ser Credito ou Debito.");
 
         if (valor <= 0 || valor > ValorMaximo || decimal.Round(valor, 2) != valor)
-            throw new DomainException("valor", "Valor deve ser positivo, com no máximo 2 casas decimais.");
+            throw new DomainException("valor", string.Create(CultureInfo.InvariantCulture, $"Valor deve ser positivo, até {ValorMaximo:0.00}, com no máximo 2 casas decimais."));
 
         if (data == default)
             throw new DomainException("data", "Data é obrigatória.");

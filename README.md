@@ -28,6 +28,7 @@ Decisões técnicas e seus motivos estão em [docs/adr/](docs/adr/). Os requisit
 
 **Pendências**
 
+- Workflow de CI incluído (`.github/workflows/ci.yml`); execução no Actions não verificada.
 - Repositório público: em andamento. O repositório está em https://github.com/Fumagalli/desafio-desenvolvedor-software, privado por decisão do autor; o acesso foi concedido ao avaliador. O enunciado pede repositório público, e essa publicação não foi feita.
 
 **Entregas adicionais**

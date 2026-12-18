@@ -8,7 +8,8 @@ public sealed class EnvioDeLancamento(LancamentosApi api)
 
     public async Task<Resultado<Lancamento>> EnviarAsync(NovoLancamento novo)
     {
-        var conteudo = (novo.Tipo, novo.Valor, novo.Data, novo.Descricao);
+        var data = novo.Data;
+        var conteudo = (novo.Tipo, novo.Valor, data, novo.Descricao);
 
         if (_pendente is null || _pendente.Conteudo != conteudo)
             _pendente = new Tentativa(conteudo, Guid.NewGuid().ToString());
@@ -18,6 +19,9 @@ public sealed class EnvioDeLancamento(LancamentosApi api)
 
         if ((resultado.Sucesso || resultado.Status == HttpStatusCode.UnprocessableEntity) && _pendente == tentativa)
             _pendente = null;
+
+        if (!resultado.Sucesso && resultado.Status is null or >= HttpStatusCode.InternalServerError)
+            novo.FixarData(data);
 
         return resultado;
     }

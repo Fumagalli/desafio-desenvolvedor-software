@@ -1,4 +1,5 @@
 @inject EnvioDeLancamento Envio
+@inject TimeProvider Relogio
 
 <form class="card card-body mb-3" @onsubmit="RegistrarAsync" @onsubmit:preventDefault>
     <h2 class="h5">Novo lançamento</h2>
@@ -34,13 +35,15 @@
 </form>
 
 @code {
-    private NovoLancamento _novo = new();
+    private NovoLancamento _novo = default!;
     private IReadOnlyList<string> _erros = [];
     private string? _mensagem;
     private bool _enviando;
 
     [Parameter]
     public EventCallback<DateOnly> Registrado { get; set; }
+
+    protected override void OnInitialized() => _novo = new(Relogio);
 
     private async Task RegistrarAsync()
     {
@@ -55,7 +58,7 @@
 
         _mensagem = "Lançamento registrado.";
         var data = _novo.Data;
-        _novo = new() { Data = data };
+        _novo = _novo.Proximo();
         await Registrado.InvokeAsync(data);
     }
 }

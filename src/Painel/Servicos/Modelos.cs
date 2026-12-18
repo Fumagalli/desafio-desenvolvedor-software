@@ -2,12 +2,25 @@ using System.Net;
 
 namespace Painel.Servicos;
 
-public sealed class NovoLancamento
+public sealed class NovoLancamento(TimeProvider? relogio = null)
 {
+    private readonly TimeProvider _relogio = relogio ?? TimeProvider.System;
+    private DateOnly? _dataEscolhida;
+    private DateOnly? _dataFixada;
+
     public string Tipo { get; set; } = "Credito";
     public decimal? Valor { get; set; }
-    public DateOnly Data { get; set; } = DateOnly.FromDateTime(DateTime.Today);
+    public DateOnly Data
+    {
+        get => _dataEscolhida ?? _dataFixada ?? DateOnly.FromDateTime(_relogio.GetLocalNow().DateTime);
+        set => _dataEscolhida = value;
+    }
+
     public string? Descricao { get; set; }
+
+    public void FixarData(DateOnly data) => _dataFixada = data;
+
+    public NovoLancamento Proximo() => new(_relogio) { _dataEscolhida = _dataEscolhida };
 }
 
 public sealed record Lancamento(Guid Id, string Tipo, decimal Valor, DateOnly Data, string? Descricao, DateTimeOffset CriadoEm);

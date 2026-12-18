@@ -59,6 +59,56 @@ public class EnvioDeLancamentoTests
         Assert.NotEqual(_servidor.Chaves[0], _servidor.Chaves[1]);
     }
 
+    [Fact]
+    public async Task Data_padrao_acompanha_a_virada_da_meia_noite_ate_o_envio()
+    {
+        var relogio = new Relogio();
+        var novo = new NovoLancamento(relogio) { Valor = 10m };
+
+        relogio.Avancar(TimeSpan.FromMinutes(2));
+        await _envio.EnviarAsync(novo);
+
+        Assert.Equal(new DateOnly(2026, 12, 19), novo.Data);
+    }
+
+    [Fact]
+    public void Data_escolhida_pelo_usuario_sobrevive_a_virada_e_ao_proximo_formulario()
+    {
+        var relogio = new Relogio();
+        var novo = new NovoLancamento(relogio) { Data = new DateOnly(2026, 12, 1) };
+
+        relogio.Avancar(TimeSpan.FromDays(1));
+
+        Assert.Equal(new DateOnly(2026, 12, 1), novo.Proximo().Data);
+    }
+
+    [Fact]
+    public async Task Reenvio_apos_timeout_na_virada_mantem_data_e_chave()
+    {
+        var relogio = new Relogio();
+        var novo = new NovoLancamento(relogio) { Valor = 10m };
+        _servidor.Status = null;
+
+        await _envio.EnviarAsync(novo);
+        relogio.Avancar(TimeSpan.FromMinutes(2));
+        await _envio.EnviarAsync(novo);
+
+        Assert.Equal(new DateOnly(2026, 12, 18), novo.Data);
+        Assert.Equal(_servidor.Chaves[0], _servidor.Chaves[1]);
+        Assert.Equal(new DateOnly(2026, 12, 19), novo.Proximo().Data);
+    }
+
+    private sealed class Relogio : TimeProvider
+    {
+        private DateTimeOffset _agora = new(2026, 12, 18, 23, 59, 0, TimeSpan.Zero);
+
+        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
+
+        public override DateTimeOffset GetUtcNow() => _agora;
+
+        public void Avancar(TimeSpan tempo) => _agora += tempo;
+    }
+
     private sealed class Servidor : HttpMessageHandler
     {
         public HttpStatusCode? Status { get; set; } = HttpStatusCode.Created;

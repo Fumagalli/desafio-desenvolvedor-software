@@ -36,6 +36,22 @@ registrar('origem painel no corpo do POST', corpo.origem === 'painel', { origem:
 const visivel = (await pagina.innerText('body')).includes(payload);
 registrar('descrição com HTML exibida como texto e sem execução', visivel && execucoes.length === 0, { exibidaComoTexto: visivel, execucoes: execucoes.length });
 
+const diaCheio = process.env.DIA_CHEIO;
+if (diaCheio) {
+  await pagina.fill('#dia', diaCheio);
+  await pagina.waitForTimeout(6000);
+  const status = async () => (await pagina.innerText('[aria-live=polite]')).trim();
+  const botao = (nome) => pagina.locator('nav[aria-label^=Pagina] button', { hasText: nome });
+  const primeira = await status();
+  const anteriorDesabilitado = await botao('Anterior').isDisabled();
+  await botao('Próxima').click();
+  await pagina.waitForTimeout(1500);
+  const segunda = await status();
+  await pagina.waitForTimeout(6000);
+  const aposRefresh = await status();
+  registrar('paginação no painel', /^Mostrando 1[–-]50 de \d+/.test(primeira) && anteriorDesabilitado && /^Mostrando 51[–-]/.test(segunda) && aposRefresh === segunda, { primeira, anteriorDesabilitado, segunda, aposRefresh });
+}
+
 await navegador.close();
 const saida = `resultado/painel-${resultado.executadoEm.replace(/[:.]/g, '-')}.json`;
 writeFileSync(saida, JSON.stringify(resultado, null, 2));

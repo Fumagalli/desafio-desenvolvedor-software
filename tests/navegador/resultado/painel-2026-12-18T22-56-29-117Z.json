@@ -1,0 +1,40 @@
+{
+  "base": "http://localhost:8080",
+  "dia": "2026-12-07",
+  "executadoEm": "2026-12-18T22:56:29.117Z",
+  "verificacoes": [
+    {
+      "nome": "teto recusado sem enviar",
+      "ok": true,
+      "detalhe": {
+        "postsEnviados": 0,
+        "mensagemExibida": true
+      }
+    },
+    {
+      "nome": "origem painel no corpo do POST",
+      "ok": true,
+      "detalhe": {
+        "origem": "painel"
+      }
+    },
+    {
+      "nome": "descrição com HTML exibida como texto e sem execução",
+      "ok": true,
+      "detalhe": {
+        "exibidaComoTexto": true,
+        "execucoes": 0
+      }
+    },
+    {
+      "nome": "paginação no painel",
+      "ok": true,
+      "detalhe": {
+        "primeira": "Mostrando 1–50 de 120",
+        "anteriorDesabilitado": true,
+        "segunda": "Mostrando 51–100 de 120",
+        "aposRefresh": "Mostrando 51–100 de 120"
+      }
+    }
+  ]
+}

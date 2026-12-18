@@ -48,8 +48,8 @@ Evidências de execução ponta a ponta foram medidas em 18/12 às 11h15, salvo 
 | "O projeto precisa ser construído utilizando a linguagem C#" | Solução em C# sobre .NET 10.0.405, fixado em `global.json` | global.json; `dotnet test` (18/12) | atendido |
 | "Criação de rotinas de Testes" | Testes unitários e de integração dos dois serviços aprovados | `dotnet test` (18/12); tests/ | atendido |
 | "Utilização de Boas práticas de engenharia de software (como Clean Code, SOLID e Design Patterns)" | Mesmo tratamento dos requisitos de Papel e Objetivo acima | docs/adr/; src/ | atendido |
-| "Arquivo Readme contendo os passos detalhados para rodar a aplicação localmente, seus pré-requisitos e seu modo de funcionamento" | README com pré-requisitos, comandos executados, portas, exemplos e descrição do funcionamento | README.md | atendido |
-| "Disponibilizar o código-fonte em um repositório público no GitHub" | Publicação do repositório ao final da entrega. Ainda sem remoto configurado | pendente | pendente |
+| "Arquivo Readme contendo os passos detalhados para rodar a aplicação localmente, seus pré-requisitos e seu modo de funcionamento" | README com pré-requisitos, comandos executados, portas, exemplos e descrição do funcionamento | README.md, seção Verificação em ambiente limpo (18/12, 12h31) | atendido |
+| "Disponibilizar o código-fonte em um repositório público no GitHub" | Repositório publicado em https://github.com/Fumagalli/desafio-desenvolvedor-software. Criado privado; tornar público depende de autorização de terceiros | remote `origin` configurado; URL acima | em andamento |
 
 ## Requisitos Opcionais
 
@@ -57,7 +57,7 @@ Evidências de execução ponta a ponta foram medidas em 18/12 às 11h15, salvo 
 | --- | --- | --- | --- |
 | "Desenho da Solução: Adição de representações visuais ou diagramas detalhando a arquitetura adotada" | Diagrama C4 de contêineres e diagrama de fluxo de lançamento no README | README.md, seção Arquitetura | atendido |
 | "Uso de processamento assíncrono, filas ou mensageria na integração dos serviços" | RabbitMQ com MassTransit e outbox entre Lançamentos e Consolidado | docker-compose.yml; docs/adr/0003; execução de RNF1 em 18/12 | atendido |
-| "Uso de containers para empacotar a aplicação (como o Docker)" | Docker Compose com os dois serviços, RabbitMQ, PostgreSQL e k6 em perfil de carga | docker-compose.yml; `docker compose config` válido; stack subida em 18/12 | atendido |
+| "Uso de containers para empacotar a aplicação (como o Docker)" | Docker Compose com os dois serviços, RabbitMQ, PostgreSQL e k6 em perfil de carga | docker-compose.yml; `docker compose config` válido; stack subida em 18/12; build sem cache em 57 s, sem erros, em máquina limpa | atendido |
 
 ## Requisitos Não Funcionais
 
@@ -74,7 +74,7 @@ Itens que não estão no enunciado. Ficam aqui para rastrear o que foi feito al�
 | --- | --- | --- | --- |
 | Entrega adicional: painel de saldo | Painel Blazor WebAssembly em `:8080`, com saldo do dia, lançamentos e formulário de registro | src/Painel; commits `4b488a0`, `8f731db` e `173cec6`; porta `8080` respondeu 200 com o build de `173cec6`; README, seção Painel | atendido |
 | Entrega adicional: observabilidade | OpenTelemetry nas duas APIs, com Jaeger em `:16686`. Um POST gerou um trace com 9 spans entre as duas APIs | commit `80aaed3` e `ee64017`; Jaeger respondeu 200; trace versionado em `tests/observabilidade/trace-post-lancamento.json` (traceID `3aeebb3399a14ea0254b4a732950d077`, 9 spans), commit `e81bf61`; README, seção Observabilidade | atendido |
-| Entrega adicional: reprocessamento da fila de erro | `POST /admin/dlq/reprocessar` devolve mensagens para a fila principal. Prova só a movimentação, não a consolidação | commit `80aaed3`; tests/Consolidado.IntegrationTests/ReprocessamentoFilaDeErroTests.cs; README, seção Reprocessamento | em andamento |
+| Entrega adicional: reprocessamento da fila de erro | `POST /admin/dlq/reprocessar` devolve mensagens para a fila principal. Prova só a movimentação, não a consolidação | commit `80aaed3`; tests/Consolidado.IntegrationTests/ReprocessamentoFilaDeErroTests.cs; README, seção Reprocessamento. Em andamento porque falta provar que a consolidação ocorre depois do reprocessamento | em andamento |
 | Entrega adicional: duas réplicas do Consolidado atrás de nginx | `consolidado-api` com duas réplicas e gateway nginx em `:8082`. Queda de uma instância: 23,58% com uma instância e 0,00% com duas réplicas | commit `ee64017`; `tests/carga/queda.sh`; `tests/carga/resultado/resumo-queda-1-instancia.json` e `resumo-queda-2-replicas.json`; README, seção RNF2 | atendido |
 
 ## Observações

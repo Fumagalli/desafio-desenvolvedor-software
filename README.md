@@ -23,10 +23,12 @@ Decisões técnicas e seus motivos estão em [docs/adr/](docs/adr/). Os requisit
 - RNF1, executado em 18/12: com o `consolidado-api` parado, os `POST` responderam `201`. Ao subir o Consolidado, o saldo convergiu.
 - RNF2 na leitura, medido em 18/12 com a stack estável, a 50 req/s por 60 s e 3001 requisições em cada cenário: uma data (com cache) teve 0,00% de falha e p95 de 1,17 ms; datas variadas (consulta ao banco) tiveram 0,00% de falha e p95 de 3,61 ms.
 - Swagger UI das duas APIs responde 200 no compose (commit `08bfabf`).
+- Verificação em ambiente limpo, em 18/12 às 12h31: build sem cache, subida com volumes novos, roteiro de uso e testes em contêiner. Ver [Verificação em ambiente limpo](#verificação-em-ambiente-limpo).
 
 **Não medido ainda**
 
-- Ingestão a 50 eventos por segundo. O requisito de perda zero nessa parte não tem medição.
+- Ingestão a 50 eventos por segundo exatos: não medida. A ingestão foi medida a 48 lançamentos por segundo, com 0% de falha, na seção [Jornada de caixas](#jornada-de-caixas-escrita-e-consistência).
+- Repositório público: em andamento. O repositório está publicado em https://github.com/Fumagalli/desafio-desenvolvedor-software, criado privado. Torná-lo público depende de autorização de terceiros.
 
 **Entregas adicionais**
 
@@ -81,8 +83,8 @@ Se o Consolidado estiver fora do ar, as mensagens permanecem na fila e o registr
 
 ## Pré-requisitos
 
-- .NET SDK 10.0.405, fixado em `global.json` (ver [ADR 0001](docs/adr/0001-dotnet-10.md)), para rodar os testes fora do contêiner.
-- Docker com Docker Compose. Verificado com Docker 29 e Docker Compose v5.
+- Docker com Docker Compose. Verificado com Docker 29 e Docker Compose v5. É o único pré-requisito para subir a aplicação.
+- .NET SDK 10.0.405, fixado em `global.json` (ver [ADR 0001](docs/adr/0001-dotnet-10.md)), só para rodar os testes fora do contêiner.
 
 ## Como rodar
 
@@ -118,6 +120,21 @@ Rodar o teste de carga, com a API do Consolidado no ar. O resultado vai para `te
 ```bash
 docker compose --profile carga run --rm k6
 ```
+
+## Verificação em ambiente limpo
+
+Validação feita em 18/12, às 12h31, a partir de um clone limpo do repositório, sem volumes e sem cache de imagens:
+
+1. `docker compose build --no-cache --pull`: concluído em 57 s, sem erros.
+2. `docker compose up -d`, com volumes novos.
+3. Roteiro de uso: `/health` dos dois serviços respondeu 200; o painel em `http://localhost:8080`, o Swagger das duas APIs e o Jaeger em `http://localhost:16686` responderam 200; `POST /lancamentos` com crédito e débito respondeu 201; valor negativo respondeu 400; o saldo de 149,75 foi consultado pela API e pelo painel.
+4. Testes dentro de um contêiner do SDK, sem cache local da imagem:
+
+```bash
+docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD":/src -w /src mcr.microsoft.com/dotnet/sdk:10.0 dotnet test FluxoCaixa.slnx
+```
+
+Resultado: 32 testes aprovados, 0 falhas.
 
 ## Endpoints
 

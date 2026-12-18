@@ -1,0 +1,43 @@
+namespace Lancamentos.Domain;
+
+public sealed class Lancamento
+{
+    public const int TamanhoMaximoDescricao = 200;
+    public const decimal ValorMaximo = 9_999_999_999_999_999.99m;
+
+    private Lancamento(Guid id, TipoLancamento tipo, decimal valor, DateOnly data, string? descricao, DateTimeOffset criadoEm)
+    {
+        Id = id;
+        Tipo = tipo;
+        Valor = valor;
+        Data = data;
+        Descricao = descricao;
+        CriadoEm = criadoEm;
+    }
+
+    public Guid Id { get; }
+    public TipoLancamento Tipo { get; }
+    public decimal Valor { get; }
+    public DateOnly Data { get; }
+    public string? Descricao { get; }
+    public DateTimeOffset CriadoEm { get; }
+
+    public static Lancamento Registrar(TipoLancamento tipo, decimal valor, DateOnly data, string? descricao, DateTimeOffset criadoEm)
+    {
+        if (!Enum.IsDefined(tipo))
+            throw new DomainException("tipo", "Tipo deve ser Credito ou Debito.");
+
+        if (valor <= 0 || valor > ValorMaximo || decimal.Round(valor, 2) != valor)
+            throw new DomainException("valor", "Valor deve ser positivo, com no máximo 2 casas decimais.");
+
+        if (data == default)
+            throw new DomainException("data", "Data é obrigatória.");
+
+        var descricaoNormalizada = string.IsNullOrWhiteSpace(descricao) ? null : descricao.Trim();
+
+        if (descricaoNormalizada?.Length > TamanhoMaximoDescricao)
+            throw new DomainException("descricao", $"Descrição aceita no máximo {TamanhoMaximoDescricao} caracteres.");
+
+        return new Lancamento(Guid.CreateVersion7(), tipo, valor, data, descricaoNormalizada, criadoEm);
+    }
+}

@@ -1,0 +1,74 @@
+using Lancamentos.Domain;
+
+namespace Lancamentos.Domain.Tests;
+
+public class LancamentoTests
+{
+    private static readonly DateOnly Data = new(2026, 12, 18);
+    private static readonly DateTimeOffset Agora = new(2026, 12, 18, 12, 0, 0, TimeSpan.Zero);
+
+    [Theory]
+    [InlineData(TipoLancamento.Credito)]
+    [InlineData(TipoLancamento.Debito)]
+    public void Registrar_com_dados_validos_cria_lancamento(TipoLancamento tipo)
+    {
+        var lancamento = Lancamento.Registrar(tipo, 10.50m, Data, "  venda  ", Agora);
+
+        Assert.NotEqual(Guid.Empty, lancamento.Id);
+        Assert.Equal(tipo, lancamento.Tipo);
+        Assert.Equal(10.50m, lancamento.Valor);
+        Assert.Equal(Data, lancamento.Data);
+        Assert.Equal("venda", lancamento.Descricao);
+        Assert.Equal(Agora, lancamento.CriadoEm);
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("-1")]
+    [InlineData("1.001")]
+    [InlineData("10000000000000000")]
+    public void Registrar_com_valor_invalido_falha(string valor)
+    {
+        var excecao = Assert.Throws<DomainException>(() => Lancamento.Registrar(
+            TipoLancamento.Credito, decimal.Parse(valor, System.Globalization.CultureInfo.InvariantCulture), Data, null, Agora));
+
+        Assert.Equal("valor", excecao.Campo);
+    }
+
+    [Fact]
+    public void Registrar_com_tipo_desconhecido_falha()
+    {
+        var excecao = Assert.Throws<DomainException>(() =>
+            Lancamento.Registrar((TipoLancamento)99, 1m, Data, null, Agora));
+
+        Assert.Equal("tipo", excecao.Campo);
+    }
+
+    [Fact]
+    public void Registrar_sem_data_falha()
+    {
+        var excecao = Assert.Throws<DomainException>(() =>
+            Lancamento.Registrar(TipoLancamento.Credito, 1m, default, null, Agora));
+
+        Assert.Equal("data", excecao.Campo);
+    }
+
+    [Fact]
+    public void Registrar_com_descricao_longa_falha()
+    {
+        var excecao = Assert.Throws<DomainException>(() => Lancamento.Registrar(
+            TipoLancamento.Credito, 1m, Data, new string('a', Lancamento.TamanhoMaximoDescricao + 1), Agora));
+
+        Assert.Equal("descricao", excecao.Campo);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("   ")]
+    public void Registrar_com_descricao_vazia_guarda_nulo(string? descricao)
+    {
+        var lancamento = Lancamento.Registrar(TipoLancamento.Debito, 1m, Data, descricao, Agora);
+
+        Assert.Null(lancamento.Descricao);
+    }
+}

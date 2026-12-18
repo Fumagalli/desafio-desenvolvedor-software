@@ -251,6 +251,13 @@ curl -i http://localhost:8082/admin/reconciliacao/2027-05-20 -H "X-Api-Key: chav
 
 Logo depois de um lançamento, a reconciliação pode acusar `divergente` até o evento ser consumido. Executado na verificação de 18/12, no commit `967003a`: `situacao` `ok`, com 200.00, 50.25 e 149.75 nos dois lados. A variável `Lancamentos__Url`, no compose, aponta o Consolidado para o serviço de Lançamentos. Os testes estão em `tests/Consolidado.IntegrationTests/ReconciliacaoTests.cs`.
 
+## Consumindo a API
+
+- Erros seguem ProblemDetails (RFC 9457). A resposta traz `traceId`, adicionado pelo `AddProblemDetails` do framework; nenhum teste deste repositório confere esse campo. Erros de validação de campo trazem `errors`, um mapa do nome do campo para as mensagens (`src/Lancamentos.Api/DomainExceptionHandler.cs`).
+- Datas: `data` é `AAAA-MM-DD`. `criadoEm` é `DateTimeOffset`, em ISO 8601 com o offset. `tipo` é texto, `Credito` ou `Debito` (`JsonStringEnumConverter` em `src/Lancamentos.Api/Program.cs`).
+- Valores monetários são números JSON com até 2 casas. O servidor não arredonda: valor com mais de 2 casas responde 400. Um cliente JavaScript deve somar em centavos inteiros, ou usar uma biblioteca decimal, porque o ponto flutuante não representa valores como 0,1 e 0,2 exatamente. Exibir o valor não tem esse problema.
+- Dia sem movimento devolve 200 com saldo zero, não 404. Essa é a decisão do projeto: saldo de dia sem lançamento é zero (`src/Consolidado.Api/Program.cs`, linha 58).
+
 ## Documentação da API
 
 As duas APIs expõem OpenAPI nativo do .NET 10 com Swagger UI:

@@ -1,3 +1,4 @@
+using FluxoCaixa.Contracts;
 using Lancamentos.Application;
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
@@ -21,7 +22,13 @@ public static class DependencyInjection
                 outbox.UseBusOutbox();
             });
 
-            bus.UsingRabbitMq((_, rabbit) => rabbit.Host(new Uri(configuration.GetConnectionString("RabbitMq")!)));
+            bus.UsingRabbitMq((_, rabbit) =>
+            {
+                rabbit.Host(new Uri(configuration.GetConnectionString("RabbitMq")!));
+                rabbit.DeployPublishTopology = true;
+                rabbit.Publish<LancamentoRegistrado>(publish => publish.BindQueue(
+                    publish.Exchange.ExchangeName, Filas.ConsolidadoLancamentoRegistrado));
+            });
         });
 
         services.AddScoped<ILancamentoRepository, LancamentoRepository>();

@@ -1,4 +1,5 @@
 using Consolidado.Application;
+using FluxoCaixa.Contracts;
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -21,10 +22,13 @@ public static class DependencyInjection
             bus.UsingRabbitMq((context, rabbit) =>
             {
                 rabbit.Host(new Uri(configuration.GetConnectionString("RabbitMq")!));
-                rabbit.ReceiveEndpoint("consolidado-lancamento-registrado", endpoint =>
+                rabbit.ReceiveEndpoint(Filas.ConsolidadoLancamentoRegistrado, endpoint =>
                 {
-                    endpoint.UseMessageRetry(retry => retry.Exponential(
-                        5, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(2)));
+                    endpoint.UseMessageRetry(retry =>
+                    {
+                        retry.Ignore<ArgumentException>();
+                        retry.Exponential(5, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(2));
+                    });
                     endpoint.ConfigureConsumer<LancamentoRegistradoConsumer>(context);
                 });
             });

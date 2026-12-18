@@ -11,8 +11,10 @@
     <Project Path="src/Lancamentos.Infrastructure/Lancamentos.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Consolidado.IntegrationTests/Consolidado.IntegrationTests.csproj" />
     <Project Path="tests/Consolidado.Tests/Consolidado.Tests.csproj" />
     <Project Path="tests/Lancamentos.Application.Tests/Lancamentos.Application.Tests.csproj" />
     <Project Path="tests/Lancamentos.Domain.Tests/Lancamentos.Domain.Tests.csproj" />
+    <Project Path="tests/Lancamentos.IntegrationTests/Lancamentos.IntegrationTests.csproj" />
   </Folder>
 </Solution>

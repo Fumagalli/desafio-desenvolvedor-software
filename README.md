@@ -21,12 +21,13 @@ Decisões técnicas e seus motivos estão em [docs/adr/](docs/adr/). Os requisit
   - `GET /saldos/2026-12-17` devolveu saldo 149,75, conferido de novo na leitura de 18/12.
   - Valor negativo respondeu `400` com ProblemDetails. Dia sem lançamento respondeu `200` com saldo zero.
 - RNF1, executado em 18/12: com o `consolidado-api` parado, os `POST` responderam `201`. Ao subir o Consolidado, o saldo convergiu.
-- RNF2 na leitura, medido em 18/12: 3001 requisições a 50 req/s por 60 s, com 5 falhas (0,17%) e p95 de 1,28 ms. Resumo em `tests/carga/resultado/resumo.json`.
+- RNF2 na leitura, medido em 18/12 com a stack estável, a 50 req/s por 60 s e 3001 requisições em cada cenário: uma data (com cache) teve 0,00% de falha e p95 de 1,17 ms; datas variadas (consulta ao banco) tiveram 0,00% de falha e p95 de 3,61 ms.
+- Swagger UI das duas APIs responde 200 no compose (commit `08bfabf`).
 
 **Não medido ainda**
 
 - Ingestão a 50 eventos por segundo. O requisito de perda zero nessa parte não tem medição.
-- Leitura com datas variadas. A medição de RNF2 usa uma data só, que exercita o caminho com OutputCache de 5 s.
+- Disponibilidade com reinício de instância. Com uma instância, um reinício de cerca de 4 segundos estoura o limite de 5% (ver seção RNF2). Duas réplicas atrás de nginx estão em teste, sem resultado.
 
 **Melhorias futuras** (não fazem parte da entrega): ver a seção própria no fim deste documento.
 
@@ -176,6 +177,17 @@ Resposta executada em 18/12:
 {"data":"2026-12-17","totalCreditos":200.00,"totalDebitos":50.25,"saldo":149.75}
 ```
 
+## Documentação da API
+
+As duas APIs expõem OpenAPI nativo do .NET 10 com Swagger UI:
+
+- Lançamentos: `http://localhost:8081/swagger`
+- Consolidado: `http://localhost:8082/swagger`
+
+A especificação fica em `/openapi/v1.json` de cada serviço.
+
+O Swagger UI está exposto também em Production, de propósito, para facilitar a avaliação desta entrega. Em produção real ele deve ser desligado ou protegido.
+
 ## Requisitos não funcionais
 
 **Operação mesmo com falha do consolidado (RNF1).** O registro de lançamentos grava no próprio banco e publica o evento pelo outbox. Não há chamada síncrona ao Consolidado no caminho de escrita. Detalhes na [ADR 0002](docs/adr/0002-dois-servicos-banco-por-servico.md) e na [ADR 0003](docs/adr/0003-rabbitmq-masstransit-outbox.md).
@@ -195,17 +207,18 @@ curl -i http://localhost:8082/saldos/2026-12-17
 
 O script `tests/carga/saldo-50rps.js` aplica os limiares `http_req_failed < 0.05` e `p(95) < 500 ms` a 50 req/s durante 60 segundos, consultando uma data.
 
-Resultado medido em 18/12, cenário de uma data com OutputCache de 5 s:
+Resultados medidos em 18/12 com a stack estável (commit `9e9c8ec`), a 50 req/s por 60 s, 3001 requisições em cada cenário:
 
-| Métrica | Valor |
-| --- | --- |
-| Requisições | 3001, a 50,0 req/s por 60 s |
-| Falhas HTTP (`http_req_failed`) | 5 em 3001 (0,17%) |
-| Latência p95 (`http_req_duration`) | 1,28 ms |
+| Cenário | Falha HTTP (`http_req_failed`) | Latência p95 (`http_req_duration`) | Resumo |
+| --- | --- | --- | --- |
+| Uma data, com OutputCache de 5 s | 0,00% | 1,17 ms | `tests/carga/resultado/resumo.json` |
+| Datas variadas, consulta ao banco | 0,00% | 3,61 ms | `tests/carga/resultado/resumo-datas-variadas.json` |
 
-Limiares do script atendidos pelos valores acima: 0,17% abaixo de 5% e 1,28 ms abaixo de 500 ms. Resumo completo em `tests/carga/resultado/resumo.json`.
+Os dois cenários ficam abaixo dos limiares do script (`http_req_failed < 0,05` e p95 abaixo de 500 ms). O cenário de uma data exercita o caminho com cache, que faz parte do desenho. O de datas variadas exercita a consulta ao banco.
 
-Esse cenário mede o caminho com cache, que faz parte do desenho. Leitura com datas variadas está em andamento. A ingestão a 50 eventos por segundo não foi medida.
+Teste de disponibilidade (A/B). A primeira execução de leitura deu 9,77% de falha e coincidiu com a recriação do contêiner. Reproduzido de propósito, reiniciando a instância durante o teste, deu 7,36% de falha, todas sem resposta, sem nenhum 429 nem 5xx. Conclusão: com uma instância, um reinício de cerca de 4 segundos estoura o limite de 5%. Duas réplicas atrás de nginx estão em teste, sem resultado.
+
+A ingestão a 50 eventos por segundo não foi medida.
 
 ## Decisões
 
@@ -219,12 +232,14 @@ As decisões técnicas, com contexto, alternativas descartadas e consequências,
 - [ADR 0006: Abordagem enxuta: ADR + TDD](docs/adr/0006-fluxo-enxuto-adr-tdd.md)
 - [ADR 0007: Um lojista por instância como premissa](docs/adr/0007-um-lojista-por-instancia.md)
 - [ADR 0008: Idempotência do consumidor por tabela de mensagens processadas](docs/adr/0008-idempotencia-do-consumidor.md)
+- Ajuste de configuração do RabbitMQ (commit `795d3ba`): o uso de CPU em repouso caiu de picos de cerca de 420% para cerca de 1%, segundo medição feita em 18/12.
 
 ## Melhorias futuras
 
 Estes itens não fazem parte da entrega atual.
 
-- Medir a ingestão a 50 eventos por segundo e a leitura com datas variadas.
+- Medir a ingestão a 50 eventos por segundo.
+- Desligar ou proteger o Swagger UI em produção real.
 - Reconstrução da projeção do Consolidado a partir do histórico de eventos.
 - Cache distribuído, caso o Consolidado rode em mais de uma instância.
 - Teste de carga automatizado para RNF1 e RNF2, com resultados versionados.

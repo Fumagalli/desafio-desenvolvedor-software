@@ -25,7 +25,7 @@ Evidências de execução ponta a ponta foram medidas em 18/12 às 11h15, salvo 
 | "Qualidade do Código: Uso efetivo das regras de Clean Code e princípios SOLID" | Dependências apontam para o domínio: Domain não referencia outro projeto; Application referencia Domain; Infrastructure referencia Application; Api referencia Infrastructure. Repositório exposto por interface e registrado por DI | src/*/*.csproj (ProjectReference); src/Lancamentos.Application/Abstracoes.cs; src/Lancamentos.Infrastructure/DependencyInjection.cs | atendido |
 | "Testabilidade: Criação de rotinas de testes automatizados para atestar o funcionamento correto das lógicas de negócio" | Testes unitários das regras de lançamento e de saldo; testes de integração da consolidação idempotente e da publicação de eventos. Todos aprovados | `dotnet test` (18/12); tests/*IntegrationTests | atendido |
 | "Desacoplamento: Isolamento evidente das atribuições em diferentes camadas da aplicação (como infraestrutura, aplicação e domínio)" | Projetos separados para Domain, Application, Infrastructure e Api em cada serviço, com referências no sentido do domínio | src/Lancamentos.*, src/Consolidado.*, referências em `*.csproj` | atendido |
-| "Documentação: Explicações transparentes sobre as escolhas técnicas realizadas e sobre como executar a aplicação" | ADRs 0001 a 0008 e README com comandos, portas e exemplos executados | docs/adr/; README.md | atendido |
+| "Documentação: Explicações transparentes sobre as escolhas técnicas realizadas e sobre como executar a aplicação" | ADRs 0001 a 0008 e README com comandos, portas e exemplos executados; Swagger UI nas duas APIs | docs/adr/; README.md, seção Documentação da API; Swagger em `/swagger` (commit `08bfabf`) | atendido |
 
 ## Descritivo da Solução
 
@@ -64,7 +64,7 @@ Evidências de execução ponta a ponta foram medidas em 18/12 às 11h15, salvo 
 | requisito | como atendemos | evidência | status |
 | --- | --- | --- | --- |
 | "A aplicação de gestão de lançamentos precisa continuar operante mesmo em caso de falha no sistema de consolidação diária" | Lançamentos grava no próprio banco e publica pelo outbox, sem chamada síncrona ao Consolidado. A fila é declarada pelo publicador, e os eventos ficam retidos sem o Consolidado | execução de 18/12 (POST 201 com Consolidado parado; saldo convergiu ao subir); docs/adr/0003; teste Evento_fica_retido_na_fila_mesmo_sem_consolidado | atendido |
-| "o sistema de consolidação chega a processar 50 chamadas por segundo, tolerando uma perda máxima de 5% dessas requisições" | Leitura: 5 falhas em 3001 requisições a 50 req/s (0,17%), com OutputCache de 5 s e limitador de 200 req/s. Ingestão a 50 eventos por segundo: perda zero com fila declarada pelo publicador, ainda não medida | `tests/carga/resultado/resumo.json`; README, seção RNF2; docs/adr/0004 | em andamento |
+| "o sistema de consolidação chega a processar 50 chamadas por segundo, tolerando uma perda máxima de 5% dessas requisições" | Leitura a 50 req/s, com 0,00% de falha: com cache de uma data (p95 de 1,17 ms) e consultando o banco com datas variadas (p95 de 3,61 ms). OutputCache de 5 s e limitador de 200 req/s. Ingestão a 50 eventos por segundo: perda zero com fila declarada pelo publicador, ainda não medida. Com uma instância, um reinício estoura 5%; duas réplicas em teste | `tests/carga/resultado/resumo.json`; `tests/carga/resultado/resumo-datas-variadas.json`; README, seção RNF2; docs/adr/0004 | em andamento |
 
 ## Observações
 

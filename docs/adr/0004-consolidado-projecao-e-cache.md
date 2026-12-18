@@ -45,8 +45,9 @@ Leitura:
 - O saldo consolidado é eventual. O OutputCache pode servir um valor levemente defasado até a expiração.
 - O OutputCache é local a cada instância. Com mais de uma instância, a consistência entre elas depende do TTL de 5 segundos, até a adoção de cache distribuído.
 - A fila é declarada pelo publicador, por isso a perda zero não depende da ordem de subida dos serviços. O teste de integração `Evento_fica_retido_na_fila_mesmo_sem_consolidado` comprova.
-- Medição de RNF2:
-  - Leitura, cenário de uma data com OutputCache de 5 s, 50 req/s por 60 s: 5 falhas em 3001 requisições (0,17%), p95 de 1,28 ms. Limiares do script atendidos. Resumo em `tests/carga/resultado/resumo.json`. Esse cenário exercita o caminho com cache, que faz parte do desenho.
-  - Leitura com datas variadas: em andamento.
+- Medição de RNF2, com a stack estável, 50 req/s por 60 s, 3001 requisições em cada cenário (medido em 18/12, commit `9e9c8ec`):
+  - Leitura de uma data, com OutputCache de 5 s: 0,00% de falha, p95 de 1,17 ms. Resumo em `tests/carga/resultado/resumo.json`.
+  - Leitura com datas variadas, que consulta o banco: 0,00% de falha, p95 de 3,61 ms. Resumo em `tests/carga/resultado/resumo-datas-variadas.json`.
   - Ingestão a 50 eventos por segundo: não medida. O item segue `em andamento` na checklist até haver resultado registrado.
+- Teste A/B de disponibilidade com uma instância: a primeira execução de leitura deu 9,77% de falha e coincidiu com a recriação do contêiner. Reproduzido de propósito, reiniciando a instância durante o teste, deu 7,36% de falha, todas sem resposta, sem 429 nem 5xx. Com uma instância, um reinício de cerca de 4 segundos estoura o limite de 5%. Próximo passo em andamento: duas réplicas atrás de nginx, ainda sem resultado.
 - Reconstrução da projeção a partir do histórico de eventos não é implementada nesta entrega. Entra como melhoria futura no README.

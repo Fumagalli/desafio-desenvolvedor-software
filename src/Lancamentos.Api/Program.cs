@@ -13,6 +13,8 @@ builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 
 
 builder.Services.AddInfraestrutura(builder.Configuration);
 builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<EntradaInvalidaHandler>();
+builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);
 builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document, _, _) =>
 {
     document.Info.Title = "Fluxo de Caixa - Lançamentos";

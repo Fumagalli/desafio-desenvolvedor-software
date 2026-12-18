@@ -1,3 +1,4 @@
+using System.Data;
 using FluxoCaixa.Contracts;
 using Lancamentos.Application;
 using MassTransit;
@@ -19,6 +20,8 @@ public static class DependencyInjection
             bus.AddEntityFrameworkOutbox<LancamentosDbContext>(outbox =>
             {
                 outbox.UsePostgres();
+                outbox.IsolationLevel = IsolationLevel.ReadCommitted;
+                outbox.QueryDelay = TimeSpan.FromMilliseconds(100);
                 outbox.UseBusOutbox();
             });
 

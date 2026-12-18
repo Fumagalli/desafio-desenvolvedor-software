@@ -38,8 +38,24 @@ public class LancamentosApiTests
         Assert.Equal("http://painel/app/api/lancamentos/lancamentos?data=2026-12-18&tamanho=200", resposta.Endereco);
     }
 
+    [Fact]
+    public async Task Timeout_orienta_a_conferir_a_lista_antes_de_reenviar()
+    {
+        var api = new LancamentosApi(new HttpClient(new SemResposta()) { BaseAddress = new Uri("http://painel/") });
+
+        var resultado = await api.RegistrarAsync(new NovoLancamento());
+
+        Assert.Equal(["O servidor demorou demais para responder. Confira a lista antes de enviar de novo."], resultado.Erros);
+    }
+
     private static LancamentosApi Api(HttpStatusCode status, string corpo) =>
         new(new HttpClient(new RespostaFixa(status, corpo)) { BaseAddress = new Uri("http://painel/") });
+
+    private sealed class SemResposta : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            throw new TaskCanceledException();
+    }
 
     private sealed class RespostaFixa(HttpStatusCode status, string corpo) : HttpMessageHandler
     {

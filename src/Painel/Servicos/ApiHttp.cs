@@ -18,7 +18,11 @@ internal static class ApiHttp
                 ? Resultado<T>.Ok(valor)
                 : Resultado<T>.Falha("Resposta vazia do servidor.");
         }
-        catch (Exception erro) when (erro is HttpRequestException or TaskCanceledException or JsonException)
+        catch (TaskCanceledException)
+        {
+            return Resultado<T>.Falha("O servidor demorou demais para responder. Confira a lista antes de enviar de novo.");
+        }
+        catch (Exception erro) when (erro is HttpRequestException or JsonException)
         {
             return Resultado<T>.Falha("Não foi possível falar com o servidor.");
         }

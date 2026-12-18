@@ -198,6 +198,12 @@ Consultar um lançamento pelo identificador:
 curl -i http://localhost:8081/lancamentos/{id}
 ```
 
+Totais de uma data, sem chave, como a listagem: `GET /lancamentos/totais?data=AAAA-MM-DD` devolve `data`, `totalCreditos` e `totalDebitos`. É a fonte que a reconciliação do Consolidado consulta.
+
+```bash
+curl "http://localhost:8081/lancamentos/totais?data=2026-12-17"
+```
+
 Listar os lançamentos de uma data, paginados (`tamanho` vai de 1 a 200):
 
 ```bash
@@ -226,6 +232,14 @@ Resposta executada em 18/12:
 {"data":"2026-12-17","totalCreditos":200.00,"totalDebitos":50.25,"saldo":149.75}
 ```
 
+Reconciliação, rota administrativa com o cabeçalho `X-Api-Key`: compara o saldo consolidado do dia com os totais de `GET /lancamentos/totais` do serviço de Lançamentos. A resposta traz `situacao`, que é `ok` quando créditos e débitos batem e `divergente` quando não batem, e os créditos, débitos e saldo dos dois lados, em `consolidado` e `lancamentos`. Sem chave, responde 401. Se o serviço de Lançamentos não responder, responde 502.
+
+```bash
+curl -i http://localhost:8082/admin/reconciliacao/2026-12-17 -H "X-Api-Key: chave-local-desafio"
+```
+
+Logo depois de um lançamento, a reconciliação pode acusar `divergente` até o evento ser consumido. O corpo desse exemplo ainda não foi executado contra a stack. A variável `Lancamentos__Url`, no compose, aponta o Consolidado para o serviço de Lançamentos. Os testes estão em `tests/Consolidado.IntegrationTests/ReconciliacaoTests.cs`.
+
 ## Documentação da API
 
 As duas APIs expõem OpenAPI nativo do .NET 10 com Swagger UI:
@@ -233,7 +247,7 @@ As duas APIs expõem OpenAPI nativo do .NET 10 com Swagger UI:
 - Lançamentos: `http://localhost:8081/swagger`
 - Consolidado: `http://localhost:8082/swagger`
 
-A especificação fica em `/openapi/v1.json` de cada serviço.
+A especificação fica em `/openapi/v1.json` de cada serviço. O esquema `X-Api-Key` aparece no Swagger do Consolidado, com o botão Authorize, para as rotas administrativas.
 
 O Swagger UI está exposto também em Production, de propósito, para facilitar a avaliação desta entrega. Em produção real ele deve ser desligado ou protegido.
 

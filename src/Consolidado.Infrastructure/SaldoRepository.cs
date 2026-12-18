@@ -6,7 +6,11 @@ namespace Consolidado.Infrastructure;
 
 internal sealed class SaldoRepository(ConsolidadoDbContext contexto) : ISaldoRepository
 {
-    public async Task<bool> AplicarAsync(Movimento movimento, CancellationToken cancellationToken)
+    public Task<bool> AplicarAsync(Movimento movimento, CancellationToken cancellationToken) =>
+        contexto.Database.CreateExecutionStrategy().ExecuteAsync(
+            token => AplicarEmTransacaoAsync(movimento, token), cancellationToken);
+
+    private async Task<bool> AplicarEmTransacaoAsync(Movimento movimento, CancellationToken cancellationToken)
     {
         await using var transacao = await contexto.Database.BeginTransactionAsync(cancellationToken);
 

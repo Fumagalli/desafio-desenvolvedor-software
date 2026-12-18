@@ -13,7 +13,9 @@ public static class DependencyInjection
     public static IServiceCollection AddInfraestrutura(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddDbContext<ConsolidadoDbContext>(options =>
-            options.UseNpgsql(configuration.GetConnectionString("Consolidado")));
+            options.UseNpgsql(
+                configuration.GetConnectionString("Consolidado"),
+                npgsql => npgsql.EnableRetryOnFailure()));
         services.AddScoped<ISaldoRepository, SaldoRepository>();
         services.AddScoped<AplicarLancamentoHandler>();
         services.AddSingleton<ReprocessadorFilaDeErro>();

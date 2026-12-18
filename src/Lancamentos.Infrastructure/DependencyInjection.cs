@@ -13,7 +13,9 @@ public static class DependencyInjection
     public static IServiceCollection AddInfraestrutura(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddDbContext<LancamentosDbContext>(options =>
-            options.UseNpgsql(configuration.GetConnectionString("Lancamentos")));
+            options.UseNpgsql(
+                configuration.GetConnectionString("Lancamentos"),
+                npgsql => npgsql.EnableRetryOnFailure()));
 
         services.AddMassTransit(bus =>
         {

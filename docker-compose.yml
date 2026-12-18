@@ -94,11 +94,29 @@ services:
     build:
       context: .
       dockerfile: infra/painel.Dockerfile
+    volumes:
+      - autoscaler-status:/status:ro
     ports:
       - "8080:8080"
     depends_on:
       - lancamentos-api
       - consolidado-api
+    restart: unless-stopped
+
+  autoscaler:
+    build:
+      context: infra/autoscaler
+    environment:
+      AUTOSCALER_MIN: ${AUTOSCALER_MIN:-2}
+      AUTOSCALER_MAX: ${AUTOSCALER_MAX:-4}
+      AUTOSCALER_RPS_POR_REPLICA: ${AUTOSCALER_RPS_POR_REPLICA:-150}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./docker-compose.yml:/projeto/docker-compose.yml:ro
+      - autoscaler-status:/status
+    depends_on:
+      - consolidado-gateway
+      - rabbitmq
     restart: unless-stopped
 
   k6:
@@ -111,3 +129,6 @@ services:
     command: run --summary-export=/scripts/resultado/resumo.json /scripts/saldo-50rps.js
     depends_on:
       - consolidado-gateway
+
+volumes:
+  autoscaler-status:

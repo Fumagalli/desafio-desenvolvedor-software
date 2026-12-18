@@ -132,6 +132,8 @@ Rodar o teste de carga, com a API do Consolidado no ar. O resultado vai para `te
 docker compose --profile carga run --rm k6
 ```
 
+O smoke do CI, `tests/carga/smoke-ci.js`, roda 30 s com 20 req/s de leitura e 5 lançamentos/s, com limiares folgados, como sinal de regressão e não como medição de capacidade. Executado localmente em 18/12, contra o commit `967003a`: 750 requisições a 25/s, 0 falhas, p95 de 13,57 ms, com os dois limiares aprovados e os checks de 201 e 200 em 100%. O job do Actions não foi verificado.
+
 ## Verificação em ambiente limpo
 
 Validação feita em 18/12, em máquina do zero, a partir de um `git clone` limpo do commit `967003a`:

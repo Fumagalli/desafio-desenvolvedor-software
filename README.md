@@ -27,14 +27,13 @@ Decisões técnicas e seus motivos estão em [docs/adr/](docs/adr/). Os requisit
 **Não medido ainda**
 
 - Ingestão a 50 eventos por segundo. O requisito de perda zero nessa parte não tem medição.
-- Disponibilidade com reinício de instância. Com uma instância, um reinício pode estourar o limite de 5% (ver seção RNF2). Réplicas atrás de nginx: sem resultado versionado no momento.
 
 **Entregas adicionais**
 
-- Painel de saldo: em validação. Detalhes em [Painel de saldo](#painel-de-saldo).
-- Observabilidade com OpenTelemetry: instrumentação presente; trace ponta a ponta não verificado nesta entrega. Detalhes em [Observabilidade com OpenTelemetry](#observabilidade-com-opentelemetry).
+- Painel de saldo: entregue (commit `ee64017`), em `http://localhost:8080`. Detalhes em [Painel de saldo](#painel-de-saldo).
+- Observabilidade com OpenTelemetry: entregue, com trace ponta a ponta verificado (relatado pelo coordenador). Detalhes em [Observabilidade com OpenTelemetry](#observabilidade-com-opentelemetry).
 - Reprocessamento da fila de erro: implementado e testado na movimentação entre filas. Detalhes em [Reprocessamento da fila de erro](#reprocessamento-da-fila-de-erro).
-- Duas réplicas do Consolidado atrás de nginx: em validação. Sem commit até o congelamento, passa para melhorias futuras, com a limitação de instância única.
+- Duas réplicas do Consolidado atrás de nginx: entregues (commit `ee64017`). Com a mesma queda, 23,58% de falha com uma instância e 0,00% com duas réplicas. Detalhes em [RNF2](#requisitos-não-funcionais).
 
 **Melhorias futuras** (não fazem parte da entrega): ver a seção própria no fim deste documento.
 
@@ -205,7 +204,7 @@ Painel em Blazor WebAssembly, servido em `http://localhost:8080`. A tela inicial
 
 Se o saldo estiver indisponível, o painel informa que o registro de lançamentos não depende dele.
 
-Status: em validação ponta a ponta com o compose. O serviço `painel` e o `infra/painel.Dockerfile` estão em alteração e ainda não estão commitados; até o commit, a porta `8080` não existe no repositório.
+Status: entregue (commit `ee64017`). A porta `8080` respondeu 200 na verificação de 18/12, com o build do commit `173cec6`.
 
 ### Observabilidade com OpenTelemetry
 
@@ -213,7 +212,7 @@ As duas APIs exportam traces por OTLP para o Jaeger, em `http://localhost:16686`
 
 O trace esperado do registro de um lançamento vai do `POST /lancamentos` até a gravação no outbox, a publicação no RabbitMQ e o consumo pelo Consolidado.
 
-Status: instrumentação presente; trace ponta a ponta não verificado nesta entrega. A porta `16686` do Jaeger está no `docker-compose.yml` em alteração, ainda não commitado; até o commit, o endereço não existe no repositório. O trace fica como melhoria futura se não for verificado até o congelamento.
+Status: verificado, relatado pelo coordenador em 18/12, sobre o commit `ee64017`. Um POST gerou no Jaeger um único trace com 9 spans, atravessando `lancamentos-api` e `consolidado-api`: `POST /lancamentos` -> PostgreSQL -> envio do outbox -> envio de `LancamentoRegistrado` -> processamento do outbox -> recebimento no consumidor do Consolidado -> PostgreSQL. O Jaeger respondeu 200 em `http://localhost:16686`. O arquivo do trace não foi versionado.
 
 ### Reprocessamento da fila de erro
 
@@ -255,7 +254,13 @@ Resultados medidos em 18/12 com a stack estável (commit `9e9c8ec`), a 50 req/s 
 
 Os dois cenários ficam abaixo dos limiares do script (`http_req_failed < 0,05` e p95 abaixo de 500 ms). O cenário de uma data exercita o caminho com cache, que faz parte do desenho. O de datas variadas exercita a consulta ao banco.
 
-Teste de disponibilidade (A/B). Uma execução de leitura coincidiu com a recriação do contêiner e teve falhas sem resposta. Reproduzido de propósito, reiniciando a instância durante o teste, também houve falhas sem resposta, sem nenhum 429 nem 5xx. O resultado desse teste ainda não está versionado no repositório, por isso nenhum percentual é citado aqui. Com uma instância, um reinício pode estourar o limite de 5%.
+Teste de queda (`tests/carga/queda.sh`): 50 req/s com datas variadas, e uma instância do Consolidado derrubada de forma abrupta com `docker kill` por 5 segundos. Com uma instância, a falha foi de 23,58% (700 de 2969 requisições, com respostas 5xx do nginx) e o p95 foi de cerca de 1 s. Com duas réplicas atrás de nginx, a falha foi de 0,00% (0 de 3000) e o p95 foi de 4,16 ms. Resumos em `tests/carga/resultado/resumo-queda-1-instancia.json` e `tests/carga/resultado/resumo-queda-2-replicas.json`.
+
+Os 700 erros a 50 req/s equivalem a cerca de 14 s de falha, quase três vezes a queda de 5 s. A causa provável é o tempo para religar a instância, incluindo subida e migração. Essa é a hipótese que motiva as réplicas. O tempo de religar não foi medido separadamente.
+
+Existem dois caminhos até o Consolidado: o gateway em `http://localhost:8082` e o nginx do painel em `http://localhost:8080/api/consolidado/`. Os dois tentam outra réplica em caso de erro ou timeout.
+
+Para reproduzir, rodar `tests/carga/queda.sh <replicas> <arquivo-de-resumo>` em Git Bash, WSL ou Linux, não em PowerShell. O script faz uma pré-checagem e recusa medir se a quantidade de réplicas ou o `/health` não estiverem como esperado.
 
 A ingestão a 50 eventos por segundo não foi medida.
 
@@ -280,13 +285,11 @@ Estes itens não fazem parte da entrega atual.
 - Medir a ingestão a 50 eventos por segundo.
 - Desligar ou proteger o Swagger UI em produção real.
 - Proteger `/admin` e o Swagger UI com autenticação antes de qualquer uso real.
-- Verificar ponta a ponta o trace do registro de lançamento até o consumidor no Jaeger, caso não seja verificado até a entrega.
-- Duas réplicas do Consolidado atrás de nginx com medição versionada de queda, caso o commit não saia até a entrega. Sem elas, o Consolidado roda com instância única.
 - Reconstrução da projeção do Consolidado a partir do histórico de eventos.
 - Cache distribuído, caso o Consolidado rode em mais de uma instância.
 - Teste de carga automatizado para RNF1 e RNF2, com resultados versionados.
 - Autenticação e autorização nos endpoints.
 - Mais de um lojista, com `LojistaId` no domínio, na projeção e nas chaves (ver ADR 0007).
-- Painel e rotina para reprocessar mensagens da DLQ.
+- Rotina automática para reprocessar mensagens da DLQ, sem chamada manual.
 - Política de retenção ou arquivamento da tabela de mensagens processadas (ver ADR 0008).
 - Versionamento da API e contrato OpenAPI publicado.

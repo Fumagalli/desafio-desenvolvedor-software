@@ -14,7 +14,13 @@ public sealed class ProntidaoTests : IAsyncLifetime
         .WithPassword("guest")
         .Build();
 
-    public Task InitializeAsync() => Task.WhenAll(_postgres.StartAsync(), _rabbit.StartAsync());
+    private string _conexaoRabbit = string.Empty;
+
+    public async Task InitializeAsync()
+    {
+        await Task.WhenAll(_postgres.StartAsync(), _rabbit.StartAsync());
+        _conexaoRabbit = _rabbit.GetConnectionString();
+    }
 
     public async Task DisposeAsync()
     {
@@ -22,22 +28,37 @@ public sealed class ProntidaoTests : IAsyncLifetime
         await _rabbit.DisposeAsync();
     }
 
-    [Theory]
-    [InlineData("rabbitmq")]
-    [InlineData("postgres")]
-    public async Task Ready_acusa_dependencia_fora_e_live_continua_no_ar(string dependencia)
+    [Fact]
+    public async Task Broker_fora_nao_tira_o_lancamentos_de_prontidao()
     {
-        await using var fabrica = new WebApplicationFactory<Program>().WithWebHostBuilder(builder => builder
-            .UseSetting("ConnectionStrings:Lancamentos", _postgres.GetConnectionString())
-            .UseSetting("ConnectionStrings:RabbitMq", _rabbit.GetConnectionString()));
+        await _rabbit.StopAsync();
+        await using var fabrica = CriarFabrica();
+        using var cliente = fabrica.CreateClient();
+        await Task.Delay(TimeSpan.FromSeconds(10));
+
+        Assert.Equal(HttpStatusCode.OK, (await cliente.GetAsync("/health/ready")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Banco_fora_derruba_o_ready_e_o_live_continua_no_ar()
+    {
+        await using var fabrica = CriarFabrica();
         using var cliente = fabrica.CreateClient();
         await AguardarAsync(cliente, HttpStatusCode.OK);
 
-        await (dependencia == "rabbitmq" ? _rabbit.StopAsync() : _postgres.StopAsync());
+        await _postgres.StopAsync();
 
         await AguardarAsync(cliente, HttpStatusCode.ServiceUnavailable);
         Assert.Equal(HttpStatusCode.OK, (await cliente.GetAsync("/health/live")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await cliente.GetAsync("/health")).StatusCode);
+    }
+
+    private WebApplicationFactory<Program> CriarFabrica()
+    {
+        var rabbit = _conexaoRabbit;
+        return new WebApplicationFactory<Program>().WithWebHostBuilder(builder => builder
+            .UseSetting("ConnectionStrings:Lancamentos", _postgres.GetConnectionString())
+            .UseSetting("ConnectionStrings:RabbitMq", rabbit));
     }
 
     private static async Task AguardarAsync(HttpClient cliente, HttpStatusCode esperado)

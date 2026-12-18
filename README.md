@@ -23,7 +23,7 @@ Decisões técnicas e seus motivos estão em [docs/adr/](docs/adr/). Os requisit
 - RNF1, executado em 18/12: com o `consolidado-api` parado, os `POST` responderam `201`. Ao subir o Consolidado, o saldo convergiu.
 - RNF2 na leitura, medido em 18/12 com a stack estável, a 50 req/s por 60 s e 3001 requisições em cada cenário: uma data (com cache) teve 0,00% de falha e p95 de 1,17 ms; datas variadas (consulta ao banco) tiveram 0,00% de falha e p95 de 3,61 ms.
 - Swagger UI das duas APIs responde 200 no compose (commit `08bfabf`).
-- Ingestão a 50 eventos por segundo: escada de lojas medida, com 26.799 POSTs e 0 falhas, a até 200 lançamentos/s no último patamar (ver [Autoscaling](#autoscaling)). O saldo não foi conferido nessa escada; o fechamento ao centavo está na [Jornada de caixas](#jornada-de-caixas-escrita-e-consistência), a 48 lançamentos por segundo.
+- Ingestão acima de 50 eventos por segundo, medida: 65 lançamentos por segundo, com 100 caixas e 60 s, 4.027 lançamentos, 0 falhas no POST e p95 de 13,48 ms (`tests/carga/resultado/caixas-ingestao-acima-50.json`). O saldo consolidado fechou ao centavo, 479.580,42, 0 s depois do fim da carga, conforme a mensagem do commit `0c58088`. Consumo e consolidação acompanharam acima de 50/s. A escada de lojas (ver [Autoscaling](#autoscaling)) prova POSTs a até 200/s, sem conferência de saldo.
 - Verificação em ambiente limpo, em 18/12 às 12h31: build sem cache, subida com volumes novos, roteiro de uso e testes em contêiner. Ver [Verificação em ambiente limpo](#verificação-em-ambiente-limpo).
 
 **Pendências**
@@ -281,7 +281,7 @@ Existem dois caminhos até o Consolidado: o gateway em `http://localhost:8082` e
 
 Para reproduzir, rodar `tests/carga/queda.sh <replicas> <arquivo-de-resumo>` em Git Bash, WSL ou Linux, não em PowerShell. O script faz uma pré-checagem e recusa medir se a quantidade de réplicas ou o `/health` não estiverem como esperado.
 
-A ingestão a 50 eventos por segundo não foi medida.
+A ingestão acima de 50 eventos por segundo foi medida a 65 lançamentos por segundo, sem falha no POST e com saldo fechado ao centavo (ver [Estado da entrega](#estado-da-entrega)).
 
 ## Capacidade e quando escalar
 
@@ -336,7 +336,7 @@ O saldo conferido é a soma dos lançamentos aceitos, recalculada a partir dos c
 
 O cenário de pico representa a estimativa de um hipermercado, e não a taxa máxima. O p95 de POST do pico é mais alto que nos demais, por haver poucas requisições e conexões frias; essa explicação é hipótese não verificada. Ainda assim, o pico ficou abaixo do limiar de 500 ms do script.
 
-Ingestão: com 100 caixas, 48 lançamentos por segundo, com 0% de falha no POST, p95 de 24,5 ms e saldo fechando ao centavo. A meta de 50 por segundo do enunciado é do sistema de consolidação; esta medição é da ingestão. Segundo relato de 18/12, o consumidor processou tudo sem fila acumulada; esse registro não está versionado. A taxa equivale a cerca de 48 vezes o pico estimado de um hipermercado (cerca de 1 por segundo).
+Ingestão: com 100 caixas, 48 lançamentos por segundo, com 0% de falha no POST, p95 de 24,5 ms e saldo fechando ao centavo. A meta de 50 por segundo do enunciado é do sistema de consolidação; esta medição é da ingestão. Medição a 65 lançamentos por segundo, com 100 caixas e 60 s: `tests/carga/resultado/caixas-ingestao-acima-50.json`. A taxa equivale a cerca de 48 vezes o pico estimado de um hipermercado (cerca de 1 por segundo).
 
 A medição de 5 caixas da rodada anterior à correção do outbox não entra nesta tabela.
 
@@ -436,7 +436,6 @@ As decisões técnicas, com contexto, alternativas descartadas e consequências,
 
 Estes itens não fazem parte da entrega atual.
 
-- Medir a ingestão a 50 eventos por segundo.
 - Desligar ou proteger o Swagger UI e a rota `/admin` em produção real, com autenticação.
 - Reconstrução da projeção do Consolidado a partir do histórico de eventos.
 - Cache distribuído para eliminar a divergência de até 5 s entre réplicas.

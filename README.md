@@ -23,12 +23,12 @@ Decisões técnicas e seus motivos estão em [docs/adr/](docs/adr/). Os requisit
 - RNF1, executado em 18/12: com o `consolidado-api` parado, os `POST` responderam `201`. Ao subir o Consolidado, o saldo convergiu.
 - RNF2 na leitura, medido em 18/12 com a stack estável, a 50 req/s por 60 s e 3001 requisições em cada cenário: uma data (com cache) teve 0,00% de falha e p95 de 1,17 ms; datas variadas (consulta ao banco) tiveram 0,00% de falha e p95 de 3,61 ms.
 - Swagger UI das duas APIs responde 200 no compose (commit `08bfabf`).
+- Ingestão a 50 eventos por segundo: escada de lojas medida, com 26.799 POSTs e 0 falhas, a até 200 lançamentos/s no último patamar (ver [Autoscaling](#autoscaling)). O saldo não foi conferido nessa escada; o fechamento ao centavo está na [Jornada de caixas](#jornada-de-caixas-escrita-e-consistência), a 48 lançamentos por segundo.
 - Verificação em ambiente limpo, em 18/12 às 12h31: build sem cache, subida com volumes novos, roteiro de uso e testes em contêiner. Ver [Verificação em ambiente limpo](#verificação-em-ambiente-limpo).
 
-**Não medido ainda**
+**Pendências**
 
-- Ingestão a 50 eventos por segundo exatos: não medida. A ingestão foi medida a 48 lançamentos por segundo, com 0% de falha, na seção [Jornada de caixas](#jornada-de-caixas-escrita-e-consistência).
-- Repositório público: em andamento. O repositório está publicado em https://github.com/Fumagalli/desafio-desenvolvedor-software, criado privado. Torná-lo público depende de autorização de terceiros.
+- Repositório público: em andamento. O repositório está em https://github.com/Fumagalli/desafio-desenvolvedor-software, privado por decisão do autor; o acesso foi concedido ao avaliador. O enunciado pede repositório público, e essa publicação não foi feita.
 
 **Entregas adicionais**
 
@@ -134,7 +134,7 @@ Validação feita em 18/12, às 12h31, a partir de um `git clone` limpo da branc
 MSYS_NO_PATHCONV=1 docker run --rm -v "<pasta-do-clone>":/src -w /src -v /var/run/docker.sock:/var/run/docker.sock -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal mcr.microsoft.com/dotnet/sdk:10.0 dotnet test FluxoCaixa.slnx
 ```
 
-Resultado: 32 testes aprovados, 0 falhas.
+Resultado na validação das 12h31, antes do merge do autoscaler: 32 testes aprovados, 0 falhas. Depois do merge, a suíte tem 43 testes (Domain 14, Application 2, Consolidado 5, Painel 14, integração 3 + 5), todos aprovados. Esse número é relato do autor, não reexecutado nesta revisão.
 
 A variável `TESTCONTAINERS_HOST_OVERRIDE` é necessária no Docker Desktop. Em Linux, a hipótese é que funcione sem ela; isso não foi verificado.
 
@@ -353,15 +353,9 @@ Projeção de rede: 300 lojas no pico somam cerca de 300 lançamentos por segund
 
 Cada lançamento é uma linha na tabela `lancamentos`. A tabela `saldo_diario` guarda só o agregado: uma linha por dia, com a data como chave.
 
-## Evolução: autoscaling (plano, não medido)
+## Autoscaling
 
-O compose não faz autoscaling. O plano:
-
-- Escrita: KEDA escala os consumidores pelo tamanho da fila. A fila segura o pico enquanto a nova réplica sobe. O tempo de religar uma instância ficou estimado em cerca de 14 s pela medição de queda (hipótese, ver seção RNF2).
-- Leitura: HPA por CPU ou por requisições por segundo, com cache e resposta 429 segurando o excedente.
-- Scale-down: janela de estabilização, para não derrubar réplicas em oscilação.
-
-## Autoscaling local (simulação)
+### Medido: simulação local
 
 Simulação local das regras de autoscaling da nuvem, para acompanhar a escala do Consolidado no ambiente de desenvolvimento. Não é o autoscaling de produção: em produção, esse papel é do KEDA (escala os consumidores pelo tamanho da fila do RabbitMQ), do HPA ou do ECS Service Auto Scaling.
 
@@ -389,9 +383,28 @@ Para acompanhar:
 
 Premissa da carga por loja: 1 lançamento por segundo e 4 leituras por segundo em cada loja. É estimativa, não medição de loja real.
 
-Resultado relatado, sem arquivo versionado nesta entrega: com mínimo 1 e lojas em 30, 40 e 60, foram 31.498 requisições com zero falhas. O autoscaler subiu de 1 para 2 réplicas a partir de 151 req/s e desceu de 2 para 1 após 30 s sem carga. A escada até 200 lojas ainda não está medida.
+Escada de 30 a 200 lojas, medida: `tests/carga/resultado/lojas-escada-200.json`, com `LOJAS=30,60,100,140,200`, um minuto por patamar e mínimo 1.
+
+- 133.943 requisições, 0 falhas, p95 de 17,48 ms e média de 432 req/s.
+- Lançamentos: 26.799 POSTs, todos com check de status 201 e 0 falhas. A taxa-alvo do último patamar é 200/s, pelo desenho da escada; o resumo não traz a taxa efetiva por patamar.
+- Leituras: todos os checks de status 200 passaram, então nenhuma leitura voltou com outro status, inclusive 429.
+- Relato do autor, sem arquivo versionado com as transições: subida de 1 para 2 réplicas em 156 req/s, de 2 para 3 em 341 e de 3 para 4 em 471. Descida de 4 para 1, uma réplica a cada cerca de 37 s, depois de 30 s sem carga.
+- Hipótese não verificada: o cache respondeu parte das leituras. O resumo não separa essa parte.
+
+Ressalva: a escada não conferiu o fechamento do saldo. Isso foi provado na jornada de caixas, a 48 lançamentos por segundo.
+
+Relato do autor, sem arquivo versionado: com mínimo 1 e lojas em 30, 40 e 60, foram 31.498 requisições com zero falhas. O autoscaler subiu de 1 para 2 réplicas a partir de 151 req/s e desceu de 2 para 1 após 30 s sem carga.
 
 Acesso ao `/nginx_status`: o nginx aceita só redes privadas e nega as demais. Pelo host, a requisição passa pela NAT do Docker Desktop. Verificado neste ambiente, com HTTP 200 em `localhost:8082/nginx_status`. Isso é aceitável só em ambiente local.
+
+### Plano, não medido: autoscaling de produção
+
+O que a simulação local não cobre:
+
+- Escrita: KEDA escala os consumidores pelo tamanho da fila do RabbitMQ. A fila segura o pico enquanto a nova réplica sobe. O tempo de religar uma instância ficou estimado em cerca de 14 s pela medição de queda (hipótese, ver seção RNF2).
+- Leitura: HPA por CPU ou por requisições por segundo, com cache e resposta 429 segurando o excedente.
+- Scale-down: janela de estabilização, para não derrubar réplicas em oscilação. A simulação local reduz uma réplica por vez após 30 s, sem janela de estabilização do HPA.
+- ECS Service Auto Scaling: alternativa de produção na AWS, não testada aqui.
 
 ## Plano de escala do banco (plano, não medido)
 

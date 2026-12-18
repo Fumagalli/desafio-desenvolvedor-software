@@ -63,6 +63,7 @@ Os projetos `Lancamentos.Domain` (`src/Lancamentos.Domain/Lancamento.cs`) e `Con
 `Idempotency-Key` é gravada em `chaves_idempotencia`, na mesma transação do lançamento e da publicação no outbox (`src/Lancamentos.Application/RegistrarLancamento.cs`, com `chaves.Adicionar` antes de `unidadeDeTrabalho.SalvarAsync`). A impressão digital do corpo (`src/Lancamentos.Application/Idempotencia.cs`) decide entre devolver o lançamento anterior (mesmo corpo) e responder 422 (corpo diferente).
 
 - Consequência: a tabela cresce com cada chave usada, porque as chaves não expiram. Uma política de expiração fica como melhoria futura no README.
+- Consequência: a chave tem escopo global, porque não há identidade de cliente: a chave é a chave primária de `chaves_idempotencia` (`src/Lancamentos.Infrastructure/LancamentosDbContext.cs`, linha 51), e a busca usa só o valor. Dois clientes com a mesma chave colidem, e um deles recebe 422 ou a resposta do outro. Com autenticação, o escopo passaria a ser por cliente.
 - Consequência: uma chave reaproveitada depois de muito tempo continua devolvendo o lançamento original. Isso é o comportamento esperado do reenvio, mas significa que a chave não pode ser reutilizada para outra operação.
 
 ## Alternativas descartadas nesta ADR

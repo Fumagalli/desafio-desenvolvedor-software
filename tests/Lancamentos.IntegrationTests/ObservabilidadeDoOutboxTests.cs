@@ -76,7 +76,7 @@ public sealed class ObservabilidadeDoOutboxTests : IAsyncLifetime
             .UseSetting("ConnectionStrings:RabbitMq", conexao)
             .UseSetting("OTEL_EXPORTER_OTLP_ENDPOINT", coletor));
         using var cliente = fabrica.CreateClient();
-        (await cliente.PostAsJsonAsync("/lancamentos", new { tipo = "Credito", valor = 1m, data = "2026-12-18" }))
+        (await cliente.PostAsJsonAsync("/lancamentos", new { tipo = "Credito", valor = 1m, data = DateOnly.FromDateTime(DateTime.UtcNow) }))
             .EnsureSuccessStatusCode();
         await Task.Delay(TimeSpan.FromSeconds(12));
         using var consulta = new HttpClient();
@@ -125,6 +125,6 @@ public sealed class ObservabilidadeDoOutboxTests : IAsyncLifetime
     }
 
     private async Task RegistrarAsync() =>
-        (await _cliente.PostAsJsonAsync("/lancamentos", new { tipo = "Credito", valor = 1m, data = "2026-12-18" }))
+        (await _cliente.PostAsJsonAsync("/lancamentos", new { tipo = "Credito", valor = 1m, data = DateOnly.FromDateTime(DateTime.UtcNow) }))
             .EnsureSuccessStatusCode();
 }

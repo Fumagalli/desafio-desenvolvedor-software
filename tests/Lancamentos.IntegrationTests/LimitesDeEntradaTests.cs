@@ -36,7 +36,7 @@ public sealed class LimitesDeEntradaTests : IAsyncLifetime
 
         using var resposta = await cliente.PostAsJsonAsync(
             "/lancamentos",
-            new { tipo = "Credito", valor = 1m, data = "2026-12-18", descricao = new string('a', 20 * 1024) });
+            new { tipo = "Credito", valor = 1m, data = DateOnly.FromDateTime(DateTime.UtcNow), descricao = new string('a', 20 * 1024) });
 
         Assert.Equal(HttpStatusCode.RequestEntityTooLarge, resposta.StatusCode);
     }

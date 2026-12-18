@@ -44,7 +44,7 @@ public sealed class PublicacaoSemConsumidorTests : IAsyncLifetime
         {
             var handler = escopo.ServiceProvider.GetRequiredService<RegistrarLancamentoHandler>();
             await handler.ExecutarAsync(
-                new RegistrarLancamentoCommand(TipoLancamento.Credito, 10m, new DateOnly(2026, 12, 18), null),
+                new RegistrarLancamentoCommand(TipoLancamento.Credito, 10m, DateOnly.FromDateTime(DateTime.UtcNow), null),
                 CancellationToken.None);
         }
 

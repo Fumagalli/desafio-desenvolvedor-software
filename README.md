@@ -134,7 +134,7 @@ Validação feita em 18/12, às 12h31, a partir de um `git clone` limpo da branc
 MSYS_NO_PATHCONV=1 docker run --rm -v "<pasta-do-clone>":/src -w /src -v /var/run/docker.sock:/var/run/docker.sock -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal mcr.microsoft.com/dotnet/sdk:10.0 dotnet test FluxoCaixa.slnx
 ```
 
-Resultado na validação das 12h31, antes do merge do autoscaler: 32 testes aprovados, 0 falhas. Depois do merge e da prova da DLQ, a suíte tem 44 testes (Domain 14, Application 2, Consolidado 5, Painel 14, integração 3 + 6), todos aprovados. Esse número é relato do autor, não reexecutado nesta revisão.
+Resultado na validação das 12h31, antes do merge do autoscaler: 32 testes aprovados, 0 falhas. Depois do merge e da prova da DLQ, a suíte tem 44 testes (Domain 14, Application 2, Consolidado 5, Painel 14, integração 3 + 6), todos aprovados. Verificado pela revisão no commit `e4fec1f`: 44 aprovados, saída 0.
 
 A variável `TESTCONTAINERS_HOST_OVERRIDE` é necessária no Docker Desktop. Em Linux, a hipótese é que funcione sem ela; isso não foi verificado.
 

@@ -1,5 +1,4 @@
 @page "/"
-@using System.Globalization
 @inject LancamentosApi Lancamentos
 @inject ConsolidadoApi Consolidado
 
@@ -9,6 +8,8 @@
     <h1 class="h3 m-0">Fluxo de Caixa</h1>
     <SaudeApis @ref="_saude" />
 </div>
+
+<Infraestrutura />
 
 <FormularioLancamento Registrado="AoRegistrarAsync" />
 

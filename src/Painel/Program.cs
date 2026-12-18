@@ -15,5 +15,6 @@ builder.Services.AddScoped(sp => new HttpClient
 
 builder.Services.AddScoped<LancamentosApi>();
 builder.Services.AddScoped<ConsolidadoApi>();
+builder.Services.AddScoped<AutoscalerApi>();
 
 await builder.Build().RunAsync();

@@ -1,0 +1,70 @@
+@implements IDisposable
+@inject AutoscalerApi Autoscaler
+
+<section class="card card-body mb-3">
+    <h2 class="h5">Infraestrutura</h2>
+
+    @if (!_consultado)
+    {
+        <p class="text-muted m-0" role="status">Carregando...</p>
+    }
+    else if (_status is null)
+    {
+        <p class="text-muted m-0">autoscaler indisponível</p>
+    }
+    else
+    {
+        @if (_status.CargaAlta)
+        {
+            <div class="alert alert-warning" role="alert">Carga alta: o autoscaler está reagindo</div>
+        }
+        <div class="row g-2 text-center mb-2">
+            <div class="col-md-4">
+                <span class="text-muted">Réplicas ativas</span>
+                <div class="h4 m-0">@_status.Replicas de @_status.ReplicasMin-@_status.ReplicasMax</div>
+            </div>
+            <div class="col-md-4">
+                <span class="text-muted">Requisições por segundo</span>
+                <div class="h4 m-0">@_status.RequisicoesPorSegundo.ToString("0.#", Brasil)</div>
+            </div>
+            <div class="col-md-4">
+                <span class="text-muted">Mensagens na fila</span>
+                <div class="h4 m-0">@_status.MensagensNaFila</div>
+            </div>
+        </div>
+        @if (!string.IsNullOrWhiteSpace(_status.UltimaDecisao))
+        {
+            <div class="alert alert-info py-2 mb-2"><strong>@_status.UltimaDecisao</strong></div>
+        }
+        <ul class="list-unstyled font-monospace small mb-1">
+            @foreach (var evento in _status.EventosRecentes)
+            {
+                <li>@Hora(evento.Em) @evento.Mensagem</li>
+            }
+        </ul>
+        <small class="text-muted">Atualizado às @Hora(_status.AtualizadoEm)</small>
+    }
+</section>
+
+@code {
+    private static readonly CultureInfo Brasil = CultureInfo.GetCultureInfo("pt-BR");
+
+    private readonly PeriodicTimer _timer = new(TimeSpan.FromSeconds(2));
+    private StatusAutoscaler? _status;
+    private bool _consultado;
+
+    protected override async Task OnInitializedAsync()
+    {
+        do
+        {
+            _status = (await Autoscaler.ObterStatusAsync()).Valor;
+            _consultado = true;
+            StateHasChanged();
+        }
+        while (await _timer.WaitForNextTickAsync());
+    }
+
+    public void Dispose() => _timer.Dispose();
+
+    private static string Hora(DateTimeOffset momento) => momento.ToLocalTime().ToString("HH:mm:ss", Brasil);
+}

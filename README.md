@@ -164,7 +164,9 @@ A variável `TESTCONTAINERS_HOST_OVERRIDE` é necessária no Docker Desktop. Em 
 
 ### Lançamentos
 
-Contrato: `POST /lancamentos` recebe `tipo` (`Credito` ou `Debito`), `valor` (decimal positivo, com no máximo 2 casas), `data` (`AAAA-MM-DD`) e `descricao` (opcional, até 200 caracteres).
+Contrato: `POST /lancamentos` recebe `tipo` (`Credito` ou `Debito`), `valor` (decimal positivo, com no máximo 2 casas), `data` (`AAAA-MM-DD`), `descricao` (opcional, até 200 caracteres, sem caracteres de controle) e `origem` (opcional, identificador de canal: letras minúsculas sem acento, dígitos e hífen, até 50 caracteres, sem começar por hífen; por exemplo `caixa`).
+
+Evento `LancamentoRegistrado` (`src/FluxoCaixa.Contracts/LancamentoRegistrado.cs`): `LancamentoId`, `Data`, `Tipo`, `Valor`, `RegistradoEm` e `Origem`. `Origem` é opcional e aditiva: quem consome o evento sem esse campo continua funcionando. A descrição não é publicada no evento.
 
 Registrar um crédito:
 
@@ -253,7 +255,7 @@ Logo depois de um lançamento, a reconciliação pode acusar `divergente` até o
 
 ## Consumindo a API
 
-- Erros seguem ProblemDetails (RFC 9457). A resposta traz `traceId`, adicionado pelo `AddProblemDetails` do framework; nenhum teste deste repositório confere esse campo. Erros de regra de negócio trazem `errors`, um mapa do nome do campo para as mensagens (`src/Lancamentos.Api/DomainExceptionHandler.cs`). JSON malformado ou valor que não desserializa, como tipo desconhecido ou data fora de `AAAA-MM-DD`, responde 400 sem `errors`.
+- Erros seguem ProblemDetails (RFC 9457). A resposta traz `traceId`, adicionado pelo `AddProblemDetails` do framework; nenhum teste deste repositório confere esse campo. Todo 400 traz `errors`, um mapa do nome do campo para as mensagens. Erros de regra de negócio vêm de `src/Lancamentos.Api/DomainExceptionHandler.cs`; corpo ou parâmetro que não desserializa, inclusive JSON malformado, vem de `src/Lancamentos.Api/EntradaInvalidaHandler.cs`, no commit `235d738`, com o campo `corpo` quando não há campo identificável.
 - Datas: `data` é `AAAA-MM-DD`. `criadoEm` é `DateTimeOffset`, em ISO 8601 com o offset. `tipo` é texto, `Credito` ou `Debito` (`JsonStringEnumConverter` em `src/Lancamentos.Api/Program.cs`).
 - Valores monetários são números JSON com até 2 casas. O servidor não arredonda: valor com mais de 2 casas responde 400. Um cliente JavaScript deve somar em centavos inteiros, ou usar uma biblioteca decimal, porque o ponto flutuante não representa valores como 0,1 e 0,2 exatamente. Exibir o valor não tem esse problema.
 - Dia sem movimento devolve 200 com saldo zero, não 404. Essa é a decisão do projeto: saldo de dia sem lançamento é zero (`src/Consolidado.Api/Program.cs`, linha 58).
@@ -500,7 +502,7 @@ O limite do banco não foi medido: gerador de carga e banco na mesma máquina me
 - O mapeamento de `/var/run/docker.sock` no compose serve só à simulação local do autoscaler. Em produção, o escalonamento não acessa o socket do Docker.
 - Escolhas do desafio, declaradas: as actions do CI estão sem pin por SHA (`actions/checkout@v4`), a imagem `grafana/k6` não tem versão fixa e o exportador Prometheus é beta (`1.22.0-beta.1`).
 - Em produção, a amostragem de traces guardaria 100% dos erros e das requisições lentas, e uma fração das requisições normais.
-- Limite de taxa do `POST /lancamentos`: 100 registros por segundo por cliente, configurável em `LimiteDeLancamentos:PorSegundo`. Atrás do proxy do painel, o cliente é identificado pelo `X-Forwarded-For` só quando o cabeçalho vem de um proxy da rede confiável, configurada em `Proxies:RedeConfiavel` (padrão `172.16.0.0/12`). Um cabeçalho forjado de fora dessa rede é ignorado. Os testes estão em `tests/Lancamentos.IntegrationTests/LimitePorIpAtrasDoProxyTests.cs`.
+- Limite de taxa do `POST /lancamentos`: 100 registros por segundo por cliente, configurável em `LimiteDeLancamentos:PorSegundo`. Atrás do proxy, o `X-Forwarded-For` só é aceito quando vem do nginx, identificado pelo nome em `Proxies__Nomes` (`painel` no Lançamentos; `consolidado-gateway,painel` no Consolidado). O nome é resolvido por DNS a cada 10 s. Se a resolução falhar, a API não confia em nenhum proxy e o limite passa a contar o IP real. O limitador conta também requisição inválida, por escolha: assim, uma rajada de lixo não escapa do limite. Os testes estão em `tests/Lancamentos.IntegrationTests/LimitePorIpAtrasDoProxyTests.cs`.
 - Hipóteses de risco levantadas e descartadas, com a verificação de cada uma, estão em [docs/hipoteses-de-risco.md](docs/hipoteses-de-risco.md). A primeira confirmada, o forjamento de saldo pela fila com `guest:guest`, foi corrigida no `fe919ac`.
 - Cabeçalhos de segurança no nginx, nos dois gateways: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` e `server_tokens off`. O corpo de requisição é limitado a 16 KB no nginx, e o excesso responde 413. A Content-Security-Policy está em modo report-only (`Content-Security-Policy-Report-Only`), porque o Blazor não foi testado em navegador. Para ligar a política, basta trocar o nome do cabeçalho.
 - `/metrics` é negado no gateway do Consolidado (porta 8082) e no proxy do painel, com 403. Pela porta direta da API de Lançamentos (8081, só em localhost), o limite de corpo depende do Kestrel, e o `MaxRequestBodySize` ainda será definido. Nesta versão não há amostragem configurada no código (nenhum `Sampler` nos serviços), e o padrão do SDK envia todos os traces ao Jaeger.

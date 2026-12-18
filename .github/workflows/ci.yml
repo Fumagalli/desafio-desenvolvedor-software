@@ -87,3 +87,32 @@ jobs:
         if: always()
         run: docker compose down -v
 
+  carga:
+    runs-on: ubuntu-latest
+    needs: fumaca
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Subir a stack
+        run: docker compose up -d --build
+
+      - name: Esperar os health checks
+        run: |
+          for url in http://localhost:8081/health http://localhost:8082/health; do
+            ok=0
+            for tentativa in $(seq 1 60); do
+              if curl -fsS "$url" > /dev/null; then ok=1; break; fi
+              sleep 2
+            done
+            if [ "$ok" -ne 1 ]; then
+              echo "sem resposta em $url" >&2
+              exit 1
+            fi
+          done
+
+      - name: Smoke de carga (sinal de regressão, não medição de capacidade)
+        run: docker run --rm --network host -v "$PWD/tests/carga:/scripts" -e LANCAMENTOS_URL=http://localhost:8081 -e CONSOLIDADO_URL=http://localhost:8082 -e DURACAO=30s grafana/k6 run /scripts/smoke-ci.js
+
+      - name: Derrubar a stack
+        if: always()
+        run: docker compose down -v

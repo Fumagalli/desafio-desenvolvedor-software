@@ -2,6 +2,8 @@ namespace E2E;
 
 public sealed class StackFixture : IAsyncLifetime
 {
+    private const string Fila = "consolidado-lancamento-registrado";
+
     public HttpClient Lancamentos { get; private set; } = null!;
     public HttpClient Consolidado { get; private set; } = null!;
 
@@ -59,7 +61,8 @@ public sealed class StackFixture : IAsyncLifetime
 
     private static async Task<bool> TemConsumidorAsync()
     {
-        var filas = await Compose.ExecutarAsync("exec", "-T", "rabbitmq", "rabbitmqctl", "-q", "list_queues", "consumers", "--no-table-headers");
-        return filas.Split('\n').Any(linha => int.TryParse(linha.Trim(), out var consumidores) && consumidores > 0);
+        var filas = await Compose.ExecutarAsync("exec", "-T", "rabbitmq", "rabbitmqctl", "-q", "list_queues", "name", "consumers", "--no-table-headers");
+        return filas.Split('\n').Any(linha =>
+            linha.Trim().Split('\t') is [Fila, var consumidores] && consumidores != "0");
     }
 }

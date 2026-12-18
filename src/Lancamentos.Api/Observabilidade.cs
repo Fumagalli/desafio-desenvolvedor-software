@@ -11,7 +11,7 @@ internal static class Observabilidade
     {
         builder.Logging.Configure(options =>
             options.ActivityTrackingOptions = ActivityTrackingOptions.TraceId | ActivityTrackingOptions.SpanId);
-        builder.Logging.AddSimpleConsole(options => options.IncludeScopes = true);
+        builder.Logging.AddJsonConsole(options => options.IncludeScopes = true);
 
         var enviarTraces = !string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]);
 

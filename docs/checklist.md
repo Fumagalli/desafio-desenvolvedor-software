@@ -73,7 +73,7 @@ Itens que não estão no enunciado. Ficam aqui para rastrear o que foi feito al�
 | requisito | como atendemos | evidência | status |
 | --- | --- | --- | --- |
 | Entrega adicional: painel de saldo | Painel Blazor WebAssembly em `:8080`, com saldo do dia, lançamentos e formulário de registro | src/Painel; commits `4b488a0`, `8f731db` e `173cec6`; porta `8080` respondeu 200 com o build de `173cec6`; README, seção Painel | atendido |
-| Entrega adicional: observabilidade | OpenTelemetry nas duas APIs, com Jaeger em `:16686`. Um POST gerou um trace com 9 spans entre as duas APIs | commit `80aaed3` e `ee64017`; Jaeger respondeu 200; trace relatado pelo coordenador, arquivo não versionado; README, seção Observabilidade | atendido |
+| Entrega adicional: observabilidade | OpenTelemetry nas duas APIs, com Jaeger em `:16686`. Um POST gerou um trace com 9 spans entre as duas APIs | commit `80aaed3` e `ee64017`; Jaeger respondeu 200; trace relatado em 18/12, fora do repositório; README, seção Observabilidade | atendido |
 | Entrega adicional: reprocessamento da fila de erro | `POST /admin/dlq/reprocessar` devolve mensagens para a fila principal. Prova só a movimentação, não a consolidação | commit `80aaed3`; tests/Consolidado.IntegrationTests/ReprocessamentoFilaDeErroTests.cs; README, seção Reprocessamento | em andamento |
 | Entrega adicional: duas réplicas do Consolidado atrás de nginx | `consolidado-api` com duas réplicas e gateway nginx em `:8082`. Queda de uma instância: 23,58% com uma instância e 0,00% com duas réplicas | commit `ee64017`; `tests/carga/queda.sh`; `tests/carga/resultado/resumo-queda-1-instancia.json` e `resumo-queda-2-replicas.json`; README, seção RNF2 | atendido |
 

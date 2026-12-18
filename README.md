@@ -31,7 +31,7 @@ Decisões técnicas e seus motivos estão em [docs/adr/](docs/adr/). Os requisit
 **Entregas adicionais**
 
 - Painel de saldo: entregue (commit `ee64017`), em `http://localhost:8080`. Detalhes em [Painel de saldo](#painel-de-saldo).
-- Observabilidade com OpenTelemetry: entregue, com trace ponta a ponta verificado (relatado pelo coordenador). Detalhes em [Observabilidade com OpenTelemetry](#observabilidade-com-opentelemetry).
+- Observabilidade com OpenTelemetry: entregue, com trace ponta a ponta verificado (relatado em 18/12, fora do repositório). Detalhes em [Observabilidade com OpenTelemetry](#observabilidade-com-opentelemetry).
 - Reprocessamento da fila de erro: implementado e testado na movimentação entre filas. Detalhes em [Reprocessamento da fila de erro](#reprocessamento-da-fila-de-erro).
 - Duas réplicas do Consolidado atrás de nginx: entregues (commit `ee64017`). Com a mesma queda, 23,58% de falha com uma instância e 0,00% com duas réplicas. Detalhes em [RNF2](#requisitos-não-funcionais).
 
@@ -212,7 +212,7 @@ As duas APIs exportam traces por OTLP para o Jaeger, em `http://localhost:16686`
 
 O trace esperado do registro de um lançamento vai do `POST /lancamentos` até a gravação no outbox, a publicação no RabbitMQ e o consumo pelo Consolidado.
 
-Status: verificado, relatado pelo coordenador em 18/12, sobre o commit `ee64017`. Um POST gerou no Jaeger um único trace com 9 spans, atravessando `lancamentos-api` e `consolidado-api`: `POST /lancamentos` -> PostgreSQL -> envio do outbox -> envio de `LancamentoRegistrado` -> processamento do outbox -> recebimento no consumidor do Consolidado -> PostgreSQL. O Jaeger respondeu 200 em `http://localhost:16686`. O arquivo do trace não foi versionado.
+Status: verificado, relatado em 18/12, fora do repositório, sobre o commit `ee64017`. Um POST gerou no Jaeger um único trace com 9 spans, atravessando `lancamentos-api` e `consolidado-api`: `POST /lancamentos` -> PostgreSQL -> envio do outbox -> envio de `LancamentoRegistrado` -> processamento do outbox -> recebimento no consumidor do Consolidado -> PostgreSQL. O Jaeger respondeu 200 em `http://localhost:16686`. O arquivo do trace não foi versionado.
 
 ### Reprocessamento da fila de erro
 

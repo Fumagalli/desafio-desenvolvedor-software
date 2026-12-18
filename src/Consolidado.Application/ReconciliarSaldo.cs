@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Consolidado.Domain;
 using FluxoCaixa.Contracts;
 
@@ -11,7 +12,17 @@ public interface ILancamentosClient
 public sealed class LancamentosIndisponivelException(Exception causa)
     : Exception("Não foi possível obter os totais do serviço de Lançamentos.", causa);
 
-public sealed record Reconciliacao(DateOnly Data, string Situacao, SaldoDiario Consolidado, SaldoDiario Lancamentos);
+[JsonConverter(typeof(JsonStringEnumConverter<SituacaoReconciliacao>))]
+public enum SituacaoReconciliacao
+{
+    [JsonStringEnumMemberName("ok")]
+    Ok,
+
+    [JsonStringEnumMemberName("divergente")]
+    Divergente
+}
+
+public sealed record Reconciliacao(DateOnly Data, SituacaoReconciliacao Situacao, SaldoDiario Consolidado, SaldoDiario Lancamentos);
 
 public sealed class ReconciliarSaldoHandler(ISaldoRepository repositorio, ILancamentosClient lancamentos)
 {
@@ -22,6 +33,6 @@ public sealed class ReconciliarSaldoHandler(ISaldoRepository repositorio, ILanca
         var consolidado = await repositorio.ObterAsync(data, cancellationToken) ?? SaldoDiario.SemMovimento(data);
         var confere = consolidado.TotalCreditos == esperado.TotalCreditos && consolidado.TotalDebitos == esperado.TotalDebitos;
 
-        return new Reconciliacao(data, confere ? "ok" : "divergente", consolidado, esperado);
+        return new Reconciliacao(data, confere ? SituacaoReconciliacao.Ok : SituacaoReconciliacao.Divergente, consolidado, esperado);
     }
 }

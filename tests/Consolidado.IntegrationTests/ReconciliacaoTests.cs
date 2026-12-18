@@ -97,6 +97,9 @@ public sealed class ReconciliacaoTests : IAsyncLifetime
         var esquema = documento.GetProperty("components").GetProperty("securitySchemes").GetProperty("ApiKey");
 
         Assert.Equal("X-Api-Key", esquema.GetProperty("name").GetString());
+        var situacoes = documento.GetProperty("components").GetProperty("schemas")
+            .GetProperty("SituacaoReconciliacao").GetProperty("enum").EnumerateArray().Select(x => x.GetString());
+        Assert.Equal(["ok", "divergente"], situacoes);
         foreach (var (rota, verbo) in new[] { ("/admin/dlq/reprocessar", "post"), ("/admin/reconciliacao/{data}", "get") })
             Assert.True(documento.GetProperty("paths").GetProperty(rota).GetProperty(verbo)
                 .GetProperty("security")[0].TryGetProperty("ApiKey", out _));

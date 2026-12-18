@@ -38,6 +38,14 @@ Cada serviço aplica as migrações do EF Core ao subir (`Program.cs` do Consoli
 - Consequência: uma conexão por chamada é simples e custa uma conexão a cada reprocessamento. Não é adequada a um uso frequente.
 - Alternativa: um consumidor dedicado à fila de erro, ou reaproveitar a conexão do publicador do MassTransit. Não implementada.
 
+### 5. Domínio referencia o contrato de mensagens
+
+Os projetos `Lancamentos.Domain` (`src/Lancamentos.Domain/Lancamento.cs`) e `Consolidado.Domain` (`src/Consolidado.Domain/Movimento.cs`) referenciam `FluxoCaixa.Contracts` para usar o enum `TipoLancamento`, definido em `src/FluxoCaixa.Contracts/TipoLancamento.cs`.
+
+- Consequência: o domínio depende do projeto de contratos. Uma mudança no enum afeta os dois serviços ao mesmo tempo.
+- Motivo: evitar string mágica para o tipo de lançamento, que quebraria em silêncio se os dois lados divergissem.
+- Alternativa: mapear o tipo na camada de aplicação, com enum local em cada domínio e conversão explícita. Não implementada.
+
 ## Alternativas descartadas nesta ADR
 
 Cada item acima traz a alternativa que ficou de fora. Nenhuma foi implementada.

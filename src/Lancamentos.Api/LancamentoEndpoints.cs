@@ -36,7 +36,7 @@ internal static class LancamentoEndpoints
             return Results.Created($"/lancamentos/{lancamento.Id}", LancamentoResponse.De(lancamento));
         })
             .WithSummary("Registra um crédito ou débito")
-            .WithDescription("Tipo Credito ou Debito, valor positivo com até 2 casas, data yyyy-MM-dd e descrição opcional de até 200 caracteres. A data vai de 365 dias atrás até 1 dia à frente (UTC). Origem é opcional (até 50 caracteres) e identifica o canal, não o autor. Com o cabeçalho Idempotency-Key, repetir o mesmo corpo devolve o mesmo lançamento; corpo diferente devolve 422.")
+            .WithDescription("Tipo Credito ou Debito, valor positivo com até 2 casas, data yyyy-MM-dd e descrição opcional de até 200 caracteres. A data vai de 365 dias atrás até 1 dia à frente (UTC). Origem é opcional e identifica o canal, não o autor: até 50 caracteres entre letras minúsculas sem acento, dígitos e hífen. Com o cabeçalho Idempotency-Key, repetir o mesmo corpo devolve o mesmo lançamento; corpo diferente devolve 422.")
             .Produces<LancamentoResponse>(StatusCodes.Status201Created)
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status429TooManyRequests)

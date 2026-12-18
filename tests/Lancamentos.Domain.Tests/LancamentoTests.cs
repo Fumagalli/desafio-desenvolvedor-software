@@ -100,21 +100,57 @@ public class LancamentoTests
     }
 
     [Theory]
-    [InlineData("  painel  ", "painel")]
-    [InlineData("   ", null)]
-    [InlineData(null, null)]
-    public void Registrar_normaliza_a_origem(string? origem, string? esperada)
+    [InlineData("linha\nnova", null, "descricao")]
+    [InlineData("tab\taqui", null, "descricao")]
+    [InlineData("\nna borda", null, "descricao")]
+    [InlineData("\t", null, "descricao")]
+    [InlineData("nulo\u0000", null, "descricao")]
+    public void Registrar_com_caractere_de_controle_falha(string? descricao, string? origem, string campo)
     {
-        var lancamento = Lancamento.Registrar(TipoLancamento.Credito, 1m, Data, null, Agora, origem);
+        var excecao = Assert.Throws<DomainException>(() =>
+            Lancamento.Registrar(TipoLancamento.Credito, 1m, Data, descricao, Agora, origem));
 
-        Assert.Equal(esperada, lancamento.Origem);
+        Assert.Equal(campo, excecao.Campo);
     }
 
     [Fact]
-    public void Registrar_com_origem_longa_falha()
+    public void Registrar_aceita_acentos_e_pontuacao()
     {
-        var excecao = Assert.Throws<DomainException>(() => Lancamento.Registrar(
-            TipoLancamento.Credito, 1m, Data, null, Agora, new string('a', Lancamento.TamanhoMaximoOrigem + 1)));
+        var lancamento = Lancamento.Registrar(TipoLancamento.Credito, 1m, Data, "Pão, café — balcão nº 2", Agora);
+
+        Assert.Equal("Pão, café — balcão nº 2", lancamento.Descricao);
+    }
+
+    [Theory]
+    [InlineData("painel")]
+    [InlineData("api")]
+    [InlineData("pdv-03")]
+    [InlineData("3")]
+    [InlineData("a2345678901234567890123456789012345678901234567890")]
+    [InlineData(null)]
+    [InlineData("")]
+    public void Registrar_aceita_identificador_de_canal_ou_origem_ausente(string? origem)
+    {
+        var lancamento = Lancamento.Registrar(TipoLancamento.Credito, 1m, Data, null, Agora, origem);
+
+        Assert.Equal(string.IsNullOrEmpty(origem) ? null : origem, lancamento.Origem);
+    }
+
+    [Theory]
+    [InlineData("Painel")]
+    [InlineData("meu painel")]
+    [InlineData(" painel")]
+    [InlineData("   ")]
+    [InlineData("balcão")]
+    [InlineData("pai\rnel")]
+    [InlineData("painel\n")]
+    [InlineData("-painel")]
+    [InlineData("pdv_03")]
+    [InlineData("a23456789012345678901234567890123456789012345678901")]
+    public void Registrar_com_origem_fora_do_formato_falha(string origem)
+    {
+        var excecao = Assert.Throws<DomainException>(() =>
+            Lancamento.Registrar(TipoLancamento.Credito, 1m, Data, null, Agora, origem));
 
         Assert.Equal("origem", excecao.Campo);
     }

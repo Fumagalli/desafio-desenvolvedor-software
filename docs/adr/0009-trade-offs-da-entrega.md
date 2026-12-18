@@ -36,6 +36,7 @@ Cada serviço aplica as migrações do EF Core ao subir (`Program.cs` do Consoli
 
 - Consequência: publicar e confirmar não são atômicos. Se o processo cair entre a publicação e o ack, a mensagem pode voltar à fila principal e também continuar na fila de erro. Isso é coberto pela idempotência do consumidor (ADR 0008): o segundo recebimento não soma no saldo.
 - Consequência: uma conexão por chamada é simples e custa uma conexão a cada reprocessamento. Não é adequada a um uso frequente.
+- Consequência: a rota exige o cabeçalho `X-Api-Key` (commit `31a7953`), comparado com hash SHA-256 em tempo fixo. O valor padrão do compose é só para uso local. Sem chave configurada, a rota responde 401.
 - Alternativa: um consumidor dedicado à fila de erro, ou reaproveitar a conexão do publicador do MassTransit. Não implementada.
 
 ### 5. Domínio referencia o contrato de mensagens

@@ -1,0 +1,1377 @@
+{
+ "files": {
+  "src/Lancamentos.Domain/DomainException.cs": {
+   "language": "cs",
+   "source": "namespace Lancamentos.Domain;\n\npublic sealed class DomainException(string campo, string mensagem) : Exception(mensagem)\n{\n    public string Campo { get; } = campo;\n}\n",
+   "mutants": []
+  },
+  "src/Lancamentos.Domain/Lancamento.cs": {
+   "language": "cs",
+   "source": "using System.Globalization;\nusing FluxoCaixa.Contracts;\nnamespace Lancamentos.Domain;\n\npublic sealed class Lancamento\n{\n    public const int TamanhoMaximoDescricao = 200;\n    public const decimal ValorMaximo = 1_000_000.00m;\n\n    private Lancamento(Guid id, TipoLancamento tipo, decimal valor, DateOnly data, string? descricao, DateTimeOffset criadoEm)\n    {\n        Id = id;\n        Tipo = tipo;\n        Valor = valor;\n        Data = data;\n        Descricao = descricao;\n        CriadoEm = criadoEm;\n    }\n\n    public Guid Id { get; }\n    public TipoLancamento Tipo { get; }\n    public decimal Valor { get; }\n    public DateOnly Data { get; }\n    public string? Descricao { get; }\n    public DateTimeOffset CriadoEm { get; }\n    public decimal ValorComSinal => Tipo == TipoLancamento.Debito ? -Valor : Valor;\n\n    public static Lancamento Registrar(TipoLancamento tipo, decimal valor, DateOnly data, string? descricao, DateTimeOffset criadoEm)\n    {\n        if (!Enum.IsDefined(tipo))\n            throw new DomainException(\"tipo\", \"Tipo deve ser Credito ou Debito.\");\n\n        if (valor <= 0 || valor > ValorMaximo || decimal.Round(valor, 2) != valor)\n            throw new DomainException(\"valor\", string.Create(CultureInfo.InvariantCulture, $\"Valor deve ser positivo, até {ValorMaximo:0.00}, com no máximo 2 casas decimais.\"));\n\n        if (data == default)\n            throw new DomainException(\"data\", \"Data é obrigatória.\");\n\n        var descricaoNormalizada = string.IsNullOrWhiteSpace(descricao) ? null : descricao.Trim();\n\n        if (descricaoNormalizada?.Length > TamanhoMaximoDescricao)\n            throw new DomainException(\"descricao\", $\"Descrição aceita no máximo {TamanhoMaximoDescricao} caracteres.\");\n\n        return new Lancamento(Guid.CreateVersion7(), tipo, valor + 0.00m, data, descricaoNormalizada, criadoEm);\n    }\n}\n",
+   "mutants": [
+    {
+     "id": "0",
+     "mutatorName": "Block removal mutation",
+     "replacement": "{}",
+     "location": {
+      "start": {
+       "line": 11,
+       "column": 5
+      },
+      "end": {
+       "line": 18,
+       "column": 6
+      }
+     },
+     "status": "Killed",
+     "static": false,
+     "coveredBy": [
+      "fce4502f-982f-435d-7036-1cd9bd058cdd",
+      "c6ea95f9-19cf-0806-1d98-f2c2f05298c6",
+      "3fecbb40-884e-2936-3feb-922d3cb39250",
+      "b4fa8c33-9dc9-305d-b38c-74c4e640fa6e",
+      "fc98fed5-d1cf-7ad1-71fa-a00e15d8890d",
+      "49d64c07-5ee2-d72f-76ad-1cd2d75393d6",
+      "95af37cc-c1d6-bdbf-95da-8f62c3759d63"
+     ],
+     "killedBy": [
+      "3fecbb40-884e-2936-3feb-922d3cb39250",
+      "b4fa8c33-9dc9-305d-b38c-74c4e640fa6e",
+      "fc98fed5-d1cf-7ad1-71fa-a00e15d8890d",
+      "49d64c07-5ee2-d72f-76ad-1cd2d75393d6",
+      "95af37cc-c1d6-bdbf-95da-8f62c3759d63"
+     ]
+    },
+    {
+     "id": "1",
+     "mutatorName": "Conditional (true) mutation",
+     "replacement": "(true?-Valor :Valor)",
+     "location": {
+      "start": {
+       "line": 26,
+       "column": 37
+      },
+      "end": {
+       "line": 26,
+       "column": 83
+      }
+     },
+     "status": "Killed",
+     "static": false,
+     "coveredBy": [
+      "fc98fed5-d1cf-7ad1-71fa-a00e15d8890d",
+      "49d64c07-5ee2-d72f-76ad-1cd2d75393d6"
+     ],
+     "killedBy": [
+      "fc98fed5-d1cf-7ad1-71fa-a00e15d8890d"
+     ]
+    },
+    {
+     "id": "2",
+     "mutatorName": "Conditional (false) mutation",
+     "replacement": "(false?-Valor :Valor)",
+     "location": {
+      "start": {
+       "line": 26,
+       "column": 37
+      },
+      "end": {
+       "line": 26,
+       "column": 83
+      }
+     },
+     "status": "Killed",
+     "static": false,
+     "coveredBy": [
+      "fc98fed5-d1cf-7ad1-71fa-a00e15d8890d",
+      "49d64c07-5ee2-d72f-76ad-1cd2d75393d6"
+     ],
+     "killedBy": [
+      "49d64c07-5ee2-d72f-76ad-1cd2d75393d6"
+     ]
+    },
+    {
+     "id": "3",
+     "mutatorName": "Equality mutation",
+     "replacement": "Tipo != TipoLancamento.Debito",
+     "location": {
+      "start": {
+       "line": 26,
+       "column": 37
+      },
+      "end": {
+       "line": 26,
+       "column": 66
+      }
+     },
+     "status": "Killed",
+     "static": false,
+     "coveredBy": [
+      "fc98fed5-d1cf-7ad1-71fa-a00e15d8890d",
+      "49d64c07-5ee2-d72f-76ad-1cd2d75393d6"
+     ],
+     "killedBy": [
+      "fc98fed5-d1cf-7ad1-71fa-a00e15d8890d",
+      "49d64c07-5ee2-d72f-76ad-1cd2d75393d6"
+     ]
+    },
+    {
+     "id": "4",
+     "mutatorName": "UnaryMinusExpression to UnaryPlusExpression mutation",
+     "replacement": "+Valor",
+     "location": {
+      "start": {
+       "line": 26,
+       "column": 69
+      },
+      "end": {
+       "line": 26,
+       "column": 75
+      }
+     },
+     "status": "Killed",
+     "static": false,
+     "coveredBy": [
+      "49d64c07-5ee2-d72f-76ad-1cd2d75393d6"
+     ],
+     "killedBy": [
+      "49d64c07-5ee2-d72f-76ad-1cd2d75393d6"
+     ]
+    },
+    {
+     "id": "5",
+     "mutatorName": "Block removal mutation",
+     "replacement": "{}",
+     "location": {
+      "start": {
+       "line": 29,
+       "column": 5
+      },
+      "end": {
+       "line": 45,
+       "column": 6
+      }
+     },
+     "status": "Ignored",
+     "statusReason": "Removed by block already covered filter",
+     "static": false,
+     "coveredBy": [
+      "7490188e-2cbb-a721-f8d0-e437992b8e82",
+      "fce4502f-982f-435d-7036-1cd9bd058cdd",
+      "c6ea95f9-19cf-0806-1d98-f2c2f05298c6",
+      "e6a112ae-eb8d-d953-7468-31c5a6e57663",
+      "729a3104-3a14-a034-dc0e-d2cb3638e517",
+      "43672ae0-7928-e8e8-0ffc-1791213bcc1c",
+      "0864819c-23be-8f50-3eb3-e3206b8f648c",
+      "3fecbb40-884e-2936-3feb-922d3cb39250",
+      "b4fa8c33-9dc9-305d-b38c-74c4e640fa6e",
+      "fc98fed5-d1cf-7ad1-71fa-a00e15d8890d",
+      "49d64c07-5ee2-d72f-76ad-1cd2d75393d6",
+      "372ced0f-456d-2cb7-6637-843046fa54a1",
+      "8e89d25f-4a9a-e395-6466-a446c64d72f1",
+      "95af37cc-c1d6-bdbf-95da-8f62c3759d63"
+     ],
+     "killedBy": []
+    },
+    {
+     "id": "6",
+     "mutatorName": "LogicalNotExpression to un-LogicalNotExpression mutation",
+     "replacement": "Enum.IsDefined(tipo)",
+     "location": {
+      "start": {
+       "line": 30,
+       "column": 13
+      },
+      "end": {
+       "line": 30,
+       "column": 34
+      }
+     },
+     "status": "Killed",
+     "static": false,
+     "coveredBy": [
+      "7490188e-2cbb-a721-f8d0-e437992b8e82",
+      "fce4502f-982f-435d-7036-1cd9bd058cdd",
+      "c6ea95f9-19cf-0806-1d98-f2c2f05298c6",
+      "e6a112ae-eb8d-d953-7468-31c5a6e57663",
+      "729a3104-3a14-a034-dc0e-d2cb3638e517",
+      "43672ae0-7928-e8e8-0ffc-1791213bcc1c",
+      "0864819c-23be-8f50-3eb3-e3206b8f648c",
+      "3fecbb40-884e-2936-3feb-922d3cb39250",
+      "b4fa8c33-9dc9-305d-b38c-74c4e640fa6e",
+      "fc98fed5-d1cf-7ad1-71fa-a00e15d8890d",
+      "49d64c07-5ee2-d72f-76ad-1cd2d75393d6",
+      "372ced0f-456d-2cb7-6637-843046fa54a1",
+      "8e89d25f-4a9a-e395-6466-a446c64d72f1",
+      "95af37cc-c1d6-bdbf-95da-8f62c3759d63"
+     ],
+     "killedBy": [
+      "7490188e-2cbb-a721-f8d0-e437992b8e82",
+      "fce4502f-982f-435d-7036-1cd9bd058cdd",
+      "c6ea95f9-19cf-0806-1d98-f2c2f05298c6",
+      "e6a112ae-eb8d-d953-7468-31c5a6e57663",
+      "729a3104-3a14-a034-dc0e-d2cb3638e517",
+      "43672ae0-7928-e8e8-0ffc-1791213bcc1c",
+      "0864819c-23be-8f50-3eb3-e3206b8f648c",
+      "3fecbb40-884e-2936-3feb-922d3cb39250",
+      "b4fa8c33-9dc9-305d-b38c-74c4e640fa6e",
+      "fc98fed5-d1cf-7ad1-71fa-a00e15d8890d",
+      "49d64c07-5ee2-d72f-76ad-1cd2d75393d6",
+      "372ced0f-456d-2cb7-6637-843046fa54a1",
+      "8e89d25f-4a9a-e395-6466-a446c64d72f1",
+      "95af37cc-c1d6-bdbf-95da-8f62c3759d63"
+     ]
+    },
+    {
+     "id": "7",
+     "mutatorName": "Statement mutation",
+     "replacement": ";",
+     "location": {
+      "start": {
+       "line": 31,
+       "column": 13
+      },
+      "end": {
+       "line": 31,
+       "column": 83
+      }
+     },
+     "status": "Killed",
+     "static": false,
+     "coveredBy": [
+      "372ced0f-456d-2cb7-6637-843046fa54a1"
+     ],
+     "killedBy": [
+      "372ced0f-456d-2cb7-6637-843046fa54a1"
+     ]
+    },
+    {
+     "id": "8",
+     "mutatorName": "String mutation",
+     "replacement": "\"\"",
+     "location": {
+      "start": {
+       "line": 31,
+       "column": 39
+      },
+      "end": {
+       "line": 31,
+       "column": 45
+      }
+     },
+     "status": "Killed",
+     "static": false,
+     "coveredBy": [
+      "372ced0f-456d-2cb7-6637-843046fa54a1"
+     ],
+     "killedBy": [
+      "372ced0f-456d-2cb7-6637-843046fa54a1"
+     ]
+    },
+    {
+     "id": "9",
+     "mutatorName": "String mutation",
+     "replacement": "\"\"",
+     "location": {
+      "start": {
+       "line": 31,
+       "column": 47
+      },
+      "end": {
+       "line": 31,
+       "column": 81
+      }
+     },
+     "status": "Survived",
+     "static": false,
+     "coveredBy": [
+      "372ced0f-456d-2cb7-6637-843046fa54a1"
+     ],
+     "killedBy": []
+    },
+    {
+     "id": "10",
+     "mutatorName": "Logical mutation",
+     "replacement": "valor <= 0 || valor > ValorMaximo && decimal.Round(valor, 2) != valor",
+     "location": {
+      "start": {
+       "line": 33,
+       "column": 13
+      },
+      "end": {
+       "line": 33,
+       "column": 82
+      }
+     },
+     "status": "Killed",
+     "static": false,
+     "coveredBy": [
+      "7490188e-2cbb-a721-f8d0-e437992b8e82",
+      "fce4502f-982f-435d-7036-1cd9bd058cdd",
+      "c6ea95f9-19cf-0806-1d98-f2c2f05298c6",
+      "e6a112ae-eb8d-d953-7468-31c5a6e57663",
+      "729a3104-3a14-a034-dc0e-d2cb3638e517",
+      "43672ae0-7928-e8e8-0ffc-1791213bcc1c",
+      "0864819c-23be-8f50-3eb3-e3206b8f648c",
+      "3fecbb40-884e-2936-3feb-922d3cb39250",
+      "b4fa8c33-9dc9-305d-b38c-74c4e640fa6e",
+      "fc98fed5-d1cf-7ad1-71fa-a00e15d8890d",
+      "49d64c07-5ee2-d72f-76ad-1cd2d75393d6",
+      "8e89d25f-4a9a-e395-6466-a446c64d72f1",
+      "95af37cc-c1d6-bdbf-95da-8f62c3759d63"
+     ],
+     "killedBy": [
+      "e6a112ae-eb8d-d953-7468-31c5a6e57663",
+      "729a3104-3a14-a034-dc0e-d2cb3638e517",
+      "43672ae0-7928-e8e8-0ffc-1791213bcc1c",
+      "0864819c-23be-8f50-3eb3-e3206b8f648c"
+     ]
+    },
+    {
+     "id": "11",
+     "mutatorName": "Negate expression",
+     "replacement": "!(valor <= 0 || valor > ValorMaximo || decimal.Round(valor, 2) != valor)",
+     "location": {
+      "start": {
+       "line": 33,
+       "column": 13
+      },
+      "end": {
+       "line": 33,
+       "column": 82
+      }
+     },
+     "status": "Killed",
+     "static": false,
+     "coveredBy": [
+      "7490188e-2cbb-a721-f8d0-e437992b8e82",
+      "fce4502f-982f-435d-7036-1cd9bd058cdd",
+      "c6ea95f9-19cf-0806-1d98-f2c2f05298c6",
+      "e6a112ae-eb8d-d953-7468-31c5a6e57663",
+      "729a3104-3a14-a034-dc0e-d2cb3638e517",
+      "43672ae0-7928-e8e8-0ffc-1791213bcc1c",
+      "0864819c-23be-8f50-3eb3-e3206b8f648c",
+      "3fecbb40-884e-2936-3feb-922d3cb39250",
+      "b4fa8c33-9dc9-305d-b38c-74c4e640fa6e",
+      "fc98fed5-d1cf-7ad1-71fa-a00e15d8890d",
+      "49d64c07-5ee2-d72f-76ad-1cd2d75393d6",
+      "8e89d25f-4a9a-e395-6466-a446c64d72f1",
+      "95af37cc-c1d6-bdbf-95da-8f62c3759d63"
+     ],
+     "killedBy": [
+      "7490188e-2cbb-a721-f8d0-e437992b8e82",
+      "fce4502f-982f-435d-7036-1cd9bd058cdd",
+      "c6ea95f9-19cf-0806-1d98-f2c2f05298c6",
+      "e6a112ae-eb8d-d953-7468-31c5a6e57663",
+      "729a3104-3a14-a034-dc0e-d2cb3638e517",
+      "43672ae0-7928-e8e8-0ffc-1791213bcc1c",
+      "0864819c-23be-8f50-3eb3-e3206b8f648c",
+      "3fecbb40-884e-2936-3feb-922d3cb39250",
+      "b4fa8c33-9dc9-305d-b38c-74c4e640fa6e",
+      "fc98fed5-d1cf-7ad1-71fa-a00e15d8890d",
+      "49d64c07-5ee2-d72f-76ad-1cd2d75393d6",
+      "8e89d25f-4a9a-e395-6466-a446c64d72f1",
+      "95af37cc-c1d6-bdbf-95da-8f62c3759d63"
+     ]
+    },
+    {
+     "id": "12",
+     "mutatorName": "Logical mutation",
+     "replacement": "valor <= 0 && valor > ValorMaximo",
+     "location": {
+      "start": {
+       "line": 33,
+       "column": 13
+      },
+      "end": {
+       "line": 33,
+       "column": 46
+      }
+     },
+     "status": "Killed",
+     "static": false,
+     "coveredBy": [
+      "7490188e-2cbb-a721-f8d0-e437992b8e82",
+      "fce4502f-982f-435d-7036-1cd9bd058cdd",
+      "c6ea95f9-19cf-0806-1d98-f2c2f05298c6",
+      "e6a112ae-eb8d-d953-7468-31c5a6e57663",
+      "729a3104-3a14-a034-dc0e-d2cb3638e517",
+      "43672ae0-7928-e8e8-0ffc-1791213bcc1c",
+      "0864819c-23be-8f50-3eb3-e3206b8f648c",
+      "3fecbb40-884e-2936-3feb-922d3cb39250",
+      "b4fa8c33-9dc9-305d-b38c-74c4e640fa6e",
+      "fc98fed5-d1cf-7ad1-71fa-a00e15d8890d",
+      "49d64c07-5ee2-d72f-76ad-1cd2d75393d6",
+      "8e89d25f-4a9a-e395-6466-a446c64d72f1",
+      "95af37cc-c1d6-bdbf-95da-8f62c3759d63"
+     ],
+     "killedBy": [
+      "e6a112ae-eb8d-d953-7468-31c5a6e57663",
+      "729a3104-3a14-a034-dc0e-d2cb3638e517",
+      "0864819c-23be-8f50-3eb3-e3206b8f648c"
+     ]
+    },
+    {
+     "id": "13",
+     "mutatorName": "Equality mutation",
+     "replacement": "valor > 0",
+     "location": {
+      "start": {
+       "line": 33,
+       "column": 13
+      },
+      "end": {
+       "line": 33,
+       "column": 23
+      }
+     },
+     "status": "Killed",
+     "static": false,
+     "coveredBy": [
+      "7490188e-2cbb-a721-f8d0-e437992b8e82",
+      "fce4502f-982f-435d-7036-1cd9bd058cdd",
+      "c6ea95f9-19cf-0806-1d98-f2c2f05298c6",
+      "e6a112ae-eb8d-d953-7468-31c5a6e57663",
+      "729a3104-3a14-a034-dc0e-d2cb3638e517",
+      "43672ae0-7928-e8e8-0ffc-1791213bcc1c",
+      "0864819c-23be-8f50-3eb3-e3206b8f648c",
+      "3fecbb40-884e-2936-3feb-922d3cb39250",
+      "b4fa8c33-9dc9-305d-b38c-74c4e640fa6e",
+      "fc98fed5-d1cf-7ad1-71fa-a00e15d8890d",
+      "49d64c07-5ee2-d72f-76ad-1cd2d75393d6",
+      "8e89d25f-4a9a-e395-6466-a446c64d72f1",
+      "95af37cc-c1d6-bdbf-95da-8f62c3759d63"
+     ],
+     "killedBy": [
+      "7490188e-2cbb-a721-f8d0-e437992b8e82",
+      "fce4502f-982f-435d-7036-1cd9bd058cdd",
+      "c6ea95f9-19cf-0806-1d98-f2c2f05298c6",
+      "e6a112ae-eb8d-d953-7468-31c5a6e57663",
+      "0864819c-23be-8f50-3eb3-e3206b8f648c",
+      "3fecbb40-884e-2936-3feb-922d3cb39250",
+      "b4fa8c33-9dc9-305d-b38c-74c4e640fa6e",
+      "fc98fed5-d1cf-7ad1-71fa-a00e15d8890d",
+      "49d64c07-5ee2-d72f-76ad-1cd2d75393d6",
+      "8e89d25f-4a9a-e395-6466-a446c64d72f1",
+      "95af37cc-c1d6-bdbf-95da-8f62c3759d63"
+     ]
+    },
+    {
+     "id": "14",
+     "mutatorName": "Equality mutation",
+     "replacement": "valor < 0",
+     "location": {
+      "start": {
+       "line": 33,
+       "column": 13
+      },
+      "end": {
+       "line": 33,
+       "column": 23
+      }
+     },
+     "status": "Killed",
+     "static": false,
+     "coveredBy": [
+      "7490188e-2cbb-a721-f8d0-e437992b8e82",
+      "fce4502f-982f-435d-7036-1cd9bd058cdd",
+      "c6ea95f9-19cf-0806-1d98-f2c2f05298c6",
+      "e6a112ae-eb8d-d953-7468-31c5a6e57663",
+      "729a3104-3a14-a034-dc0e-d2cb3638e517",
+      "43672ae0-7928-e8e8-0ffc-1791213bcc1c",
+      "0864819c-23be-8f50-3eb3-e3206b8f648c",
+      "3fecbb40-884e-2936-3feb-922d3cb39250",
+      "b4fa8c33-9dc9-305d-b38c-74c4e640fa6e",
+      "fc98fed5-d1cf-7ad1-71fa-a00e15d8890d",
+      "49d64c07-5ee2-d72f-76ad-1cd2d75393d6",
+      "8e89d25f-4a9a-e395-6466-a446c64d72f1",
+      "95af37cc-c1d6-bdbf-95da-8f62c3759d63"
+     ],
+     "killedBy": [
+      "0864819c-23be-8f50-3eb3-e3206b8f648c"
+     ]
+    },
+    {
+     "id": "15",
+     "mutatorName": "Equality mutation",
+     "replacement": "valor < ValorMaximo",
+     "location": {
+      "start": {
+       "line": 33,
+       "column": 27
+      },
+      "end": {
+       "line": 33,
+       "column": 46
+      }
+     },
+     "status": "Killed",
+     "static": false,
+     "coveredBy": [
+      "7490188e-2cbb-a721-f8d0-e437992b8e82",
+      "fce4502f-982f-435d-7036-1cd9bd058cdd",
+      "c6ea95f9-19cf-0806-1d98-f2c2f05298c6",
+      "729a3104-3a14-a034-dc0e-d2cb3638e517",
+      "43672ae0-7928-e8e8-0ffc-1791213bcc1c",
+      "3fecbb40-884e-2936-3feb-922d3cb39250",
+      "b4fa8c33-9dc9-305d-b38c-74c4e640fa6e",
+      "fc98fed5-d1cf-7ad1-71fa-a00e15d8890d",
+      "49d64c07-5ee2-d72f-76ad-1cd2d75393d6",
+      "8e89d25f-4a9a-e395-6466-a446c64d72f1",
+      "95af37cc-c1d6-bdbf-95da-8f62c3759d63"
+     ],
+     "killedBy": [
+      "7490188e-2cbb-a721-f8d0-e437992b8e82",
+      "fce4502f-982f-435d-7036-1cd9bd058cdd",
+      "c6ea95f9-19cf-0806-1d98-f2c2f05298c6",
+      "729a3104-3a14-a034-dc0e-d2cb3638e517",
+      "3fecbb40-884e-2936-3feb-922d3cb39250",
+      "b4fa8c33-9dc9-305d-b38c-74c4e640fa6e",
+      "fc98fed5-d1cf-7ad1-71fa-a00e15d8890d",
+      "49d64c07-5ee2-d72f-76ad-1cd2d75393d6",
+      "8e89d25f-4a9a-e395-6466-a446c64d72f1",
+      "95af37cc-c1d6-bdbf-95da-8f62c3759d63"
+     ]
+    },
+    {
+     "id": "16",
+     "mutatorName": "Equality mutation",
+     "replacement": "valor >= ValorMaximo",
+     "location": {
+      "start": {
+       "line": 33,
+       "column": 27
+      },
+      "end": {
+       "line": 33,
+       "column": 46
+      }
+     },
+     "status": "Killed",
+     "static": false,
+     "coveredBy": [
+      "7490188e-2cbb-a721-f8d0-e437992b8e82",
+      "fce4502f-982f-435d-7036-1cd9bd058cdd",
+      "c6ea95f9-19cf-0806-1d98-f2c2f05298c6",
+      "729a3104-3a14-a034-dc0e-d2cb3638e517",
+      "43672ae0-7928-e8e8-0ffc-1791213bcc1c",
+      "3fecbb40-884e-2936-3feb-922d3cb39250",
+      "b4fa8c33-9dc9-305d-b38c-74c4e640fa6e",
+      "fc98fed5-d1cf-7ad1-71fa-a00e15d8890d",
+      "49d64c07-5ee2-d72f-76ad-1cd2d75393d6",
+      "8e89d25f-4a9a-e395-6466-a446c64d72f1",
+      "95af37cc-c1d6-bdbf-95da-8f62c3759d63"
+     ],
+     "killedBy": [
+      "95af37cc-c1d6-bdbf-95da-8f62c3759d63"
+     ]
+    },
+    {
+     "id": "17",
+     "mutatorName": "Equality mutation",
+     "replacement": "decimal.Round(valor, 2) == valor",
+     "location": {
+      "start": {
+       "line": 33,
+       "column": 50
+      },
+      "end": {
+       "line": 33,
+       "column": 82
+      }
+     },
+     "status": "Killed",
+     "static": false,
+     "coveredBy": [
+      "7490188e-2cbb-a721-f8d0-e437992b8e82",
+      "fce4502f-982f-435d-7036-1cd9bd058cdd",
+      "c6ea95f9-19cf-0806-1d98-f2c2f05298c6",
+      "43672ae0-7928-e8e8-0ffc-1791213bcc1c",
+      "3fecbb40-884e-2936-3feb-922d3cb39250",
+      "b4fa8c33-9dc9-305d-b38c-74c4e640fa6e",
+      "fc98fed5-d1cf-7ad1-71fa-a00e15d8890d",
+      "49d64c07-5ee2-d72f-76ad-1cd2d75393d6",
+      "8e89d25f-4a9a-e395-6466-a446c64d72f1",
+      "95af37cc-c1d6-bdbf-95da-8f62c3759d63"
+     ],
+     "killedBy": [
+      "7490188e-2cbb-a721-f8d0-e437992b8e82",
+      "fce4502f-982f-435d-7036-1cd9bd058cdd",
+      "c6ea95f9-19cf-0806-1d98-f2c2f05298c6",
+      "43672ae0-7928-e8e8-0ffc-1791213bcc1c",
+      "3fecbb40-884e-2936-3feb-922d3cb39250",
+      "b4fa8c33-9dc9-305d-b38c-74c4e640fa6e",
+      "fc98fed5-d1cf-7ad1-71fa-a00e15d8890d",
+      "49d64c07-5ee2-d72f-76ad-1cd2d75393d6",
+      "8e89d25f-4a9a-e395-6466-a446c64d72f1",
+      "95af37cc-c1d6-bdbf-95da-8f62c3759d63"
+     ]
+    },
+    {
+     "id": "18",
+     "mutatorName": "Statement mutation",
+     "replacement": ";",
+     "location": {
+      "start": {
+       "line": 34,
+       "column": 13
+      },
+      "end": {
+       "line": 34,
+       "column": 178
+      }
+     },
+     "status": "Killed",
+     "static": false,
+     "coveredBy": [
+      "e6a112ae-eb8d-d953-7468-31c5a6e57663",
+      "729a3104-3a14-a034-dc0e-d2cb3638e517",
+      "43672ae0-7928-e8e8-0ffc-1791213bcc1c",
+      "0864819c-23be-8f50-3eb3-e3206b8f648c"
+     ],
+     "killedBy": [
+      "e6a112ae-eb8d-d953-7468-31c5a6e57663",
+      "729a3104-3a14-a034-dc0e-d2cb3638e517",
+      "43672ae0-7928-e8e8-0ffc-1791213bcc1c",
+      "0864819c-23be-8f50-3eb3-e3206b8f648c"
+     ]
+    },
+    {
+     "id": "19",
+     "mutatorName": "String mutation",
+     "replacement": "\"\"",
+     "location": {
+      "start": {
+       "line": 34,
+       "column": 39
+      },
+      "end": {
+       "line": 34,
+       "column": 46
+      }
+     },
+     "status": "Killed",
+     "static": false,
+     "coveredBy": [
+      "e6a112ae-eb8d-d953-7468-31c5a6e57663",
+      "729a3104-3a14-a034-dc0e-d2cb3638e517",
+      "43672ae0-7928-e8e8-0ffc-1791213bcc1c",
+      "0864819c-23be-8f50-3eb3-e3206b8f648c"
+     ],
+     "killedBy": [
+      "e6a112ae-eb8d-d953-7468-31c5a6e57663",
+      "729a3104-3a14-a034-dc0e-d2cb3638e517",
+      "43672ae0-7928-e8e8-0ffc-1791213bcc1c",
+      "0864819c-23be-8f50-3eb3-e3206b8f648c"
+     ]
+    },
+    {
+     "id": "20",
+     "mutatorName": "String mutation",
+     "replacement": "$\"\"",
+     "location": {
+      "start": {
+       "line": 34,
+       "column": 92
+      },
+      "end": {
+       "line": 34,
+       "column": 175
+      }
+     },
+     "status": "Survived",
+     "static": false,
+     "coveredBy": [
+      "e6a112ae-eb8d-d953-7468-31c5a6e57663",
+      "729a3104-3a14-a034-dc0e-d2cb3638e517",
+      "43672ae0-7928-e8e8-0ffc-1791213bcc1c",
+      "0864819c-23be-8f50-3eb3-e3206b8f648c"
+     ],
+     "killedBy": []
+    },
+    {
+     "id": "21",
+     "mutatorName": "Equality mutation",
+     "replacement": "data != default",
+     "location": {
+      "start": {
+       "line": 36,
+       "column": 13
+      },
+      "end": {
+       "line": 36,
+       "column": 28
+      }
+     },
+     "status": "Killed",
+     "static": false,
+     "coveredBy": [
+      "7490188e-2cbb-a721-f8d0-e437992b8e82",
+      "fce4502f-982f-435d-7036-1cd9bd058cdd",
+      "c6ea95f9-19cf-0806-1d98-f2c2f05298c6",
+      "3fecbb40-884e-2936-3feb-922d3cb39250",
+      "b4fa8c33-9dc9-305d-b38c-74c4e640fa6e",
+      "fc98fed5-d1cf-7ad1-71fa-a00e15d8890d",
+      "49d64c07-5ee2-d72f-76ad-1cd2d75393d6",
+      "8e89d25f-4a9a-e395-6466-a446c64d72f1",
+      "95af37cc-c1d6-bdbf-95da-8f62c3759d63"
+     ],
+     "killedBy": [
+      "7490188e-2cbb-a721-f8d0-e437992b8e82",
+      "fce4502f-982f-435d-7036-1cd9bd058cdd",
+      "c6ea95f9-19cf-0806-1d98-f2c2f05298c6",
+      "3fecbb40-884e-2936-3feb-922d3cb39250",
+      "b4fa8c33-9dc9-305d-b38c-74c4e640fa6e",
+      "fc98fed5-d1cf-7ad1-71fa-a00e15d8890d",
+      "49d64c07-5ee2-d72f-76ad-1cd2d75393d6",
+      "8e89d25f-4a9a-e395-6466-a446c64d72f1",
+      "95af37cc-c1d6-bdbf-95da-8f62c3759d63"
+     ]
+    },
+    {
+     "id": "22",
+     "mutatorName": "Statement mutation",
+     "replacement": ";",
+     "location": {
+      "start": {
+       "line": 37,
+       "column": 13
+      },
+      "end": {
+       "line": 37,
+       "column": 70
+      }
+     },
+     "status": "Killed",
+     "static": false,
+     "coveredBy": [
+      "7490188e-2cbb-a721-f8d0-e437992b8e82"
+     ],
+     "killedBy": [
+      "7490188e-2cbb-a721-f8d0-e437992b8e82"
+     ]
+    },
+    {
+     "id": "23",
+     "mutatorName": "String mutation",
+     "replacement": "\"\"",
+     "location": {
+      "start": {
+       "line": 37,
+       "column": 39
+      },
+      "end": {
+       "line": 37,
+       "column": 45
+      }
+     },
+     "status": "Killed",
+     "static": false,
+     "coveredBy": [
+      "7490188e-2cbb-a721-f8d0-e437992b8e82"
+     ],
+     "killedBy": [
+      "7490188e-2cbb-a721-f8d0-e437992b8e82"
+     ]
+    },
+    {
+     "id": "24",
+     "mutatorName": "String mutation",
+     "replacement": "\"\"",
+     "location": {
+      "start": {
+       "line": 37,
+       "column": 47
+      },
+      "end": {
+       "line": 37,
+       "column": 68
+      }
+     },
+     "status": "Survived",
+     "static": false,
+     "coveredBy": [
+      "7490188e-2cbb-a721-f8d0-e437992b8e82"
+     ],
+     "killedBy": []
+    },
+    {
+     "id": "25",
+     "mutatorName": "Conditional (true) mutation",
+     "replacement": "(true?null :descricao.Trim())",
+     "location": {
+      "start": {
+       "line": 39,
+       "column": 36
+      },
+      "end": {
+       "line": 39,
+       "column": 98
+      }
+     },
+     "status": "Killed",
+     "static": false,
+     "coveredBy": [
+      "fce4502f-982f-435d-7036-1cd9bd058cdd",
+      "c6ea95f9-19cf-0806-1d98-f2c2f05298c6",
+      "3fecbb40-884e-2936-3feb-922d3cb39250",
+      "b4fa8c33-9dc9-305d-b38c-74c4e640fa6e",
+      "fc98fed5-d1cf-7ad1-71fa-a00e15d8890d",
+      "49d64c07-5ee2-d72f-76ad-1cd2d75393d6",
+      "8e89d25f-4a9a-e395-6466-a446c64d72f1",
+      "95af37cc-c1d6-bdbf-95da-8f62c3759d63"
+     ],
+     "killedBy": [
+      "3fecbb40-884e-2936-3feb-922d3cb39250",
+      "b4fa8c33-9dc9-305d-b38c-74c4e640fa6e",
+      "8e89d25f-4a9a-e395-6466-a446c64d72f1",
+      "95af37cc-c1d6-bdbf-95da-8f62c3759d63"
+     ]
+    },
+    {
+     "id": "26",
+     "mutatorName": "Conditional (false) mutation",
+     "replacement": "(false?null :descricao.Trim())",
+     "location": {
+      "start": {
+       "line": 39,
+       "column": 36
+      },
+      "end": {
+       "line": 39,
+       "column": 98
+      }
+     },
+     "status": "Killed",
+     "static": false,
+     "coveredBy": [
+      "fce4502f-982f-435d-7036-1cd9bd058cdd",
+      "c6ea95f9-19cf-0806-1d98-f2c2f05298c6",
+      "3fecbb40-884e-2936-3feb-922d3cb39250",
+      "b4fa8c33-9dc9-305d-b38c-74c4e640fa6e",
+      "fc98fed5-d1cf-7ad1-71fa-a00e15d8890d",
+      "49d64c07-5ee2-d72f-76ad-1cd2d75393d6",
+      "8e89d25f-4a9a-e395-6466-a446c64d72f1",
+      "95af37cc-c1d6-bdbf-95da-8f62c3759d63"
+     ],
+     "killedBy": [
+      "fce4502f-982f-435d-7036-1cd9bd058cdd",
+      "c6ea95f9-19cf-0806-1d98-f2c2f05298c6",
+      "fc98fed5-d1cf-7ad1-71fa-a00e15d8890d",
+      "49d64c07-5ee2-d72f-76ad-1cd2d75393d6",
+      "95af37cc-c1d6-bdbf-95da-8f62c3759d63"
+     ]
+    },
+    {
+     "id": "27",
+     "mutatorName": "String mutation",
+     "replacement": "(descricao!=null)",
+     "location": {
+      "start": {
+       "line": 39,
+       "column": 36
+      },
+      "end": {
+       "line": 39,
+       "column": 72
+      }
+     },
+     "status": "Killed",
+     "static": false,
+     "coveredBy": [
+      "fce4502f-982f-435d-7036-1cd9bd058cdd",
+      "c6ea95f9-19cf-0806-1d98-f2c2f05298c6",
+      "3fecbb40-884e-2936-3feb-922d3cb39250",
+      "b4fa8c33-9dc9-305d-b38c-74c4e640fa6e",
+      "fc98fed5-d1cf-7ad1-71fa-a00e15d8890d",
+      "49d64c07-5ee2-d72f-76ad-1cd2d75393d6",
+      "8e89d25f-4a9a-e395-6466-a446c64d72f1",
+      "95af37cc-c1d6-bdbf-95da-8f62c3759d63"
+     ],
+     "killedBy": [
+      "fce4502f-982f-435d-7036-1cd9bd058cdd",
+      "3fecbb40-884e-2936-3feb-922d3cb39250",
+      "b4fa8c33-9dc9-305d-b38c-74c4e640fa6e",
+      "fc98fed5-d1cf-7ad1-71fa-a00e15d8890d",
+      "49d64c07-5ee2-d72f-76ad-1cd2d75393d6",
+      "8e89d25f-4a9a-e395-6466-a446c64d72f1",
+      "95af37cc-c1d6-bdbf-95da-8f62c3759d63"
+     ]
+    },
+    {
+     "id": "28",
+     "mutatorName": "String mutation",
+     "replacement": "(descricao!=\"\")",
+     "location": {
+      "start": {
+       "line": 39,
+       "column": 36
+      },
+      "end": {
+       "line": 39,
+       "column": 72
+      }
+     },
+     "status": "Killed",
+     "static": false,
+     "coveredBy": [
+      "fce4502f-982f-435d-7036-1cd9bd058cdd",
+      "c6ea95f9-19cf-0806-1d98-f2c2f05298c6",
+      "3fecbb40-884e-2936-3feb-922d3cb39250",
+      "b4fa8c33-9dc9-305d-b38c-74c4e640fa6e",
+      "fc98fed5-d1cf-7ad1-71fa-a00e15d8890d",
+      "49d64c07-5ee2-d72f-76ad-1cd2d75393d6",
+      "8e89d25f-4a9a-e395-6466-a446c64d72f1",
+      "95af37cc-c1d6-bdbf-95da-8f62c3759d63"
+     ],
+     "killedBy": [
+      "3fecbb40-884e-2936-3feb-922d3cb39250",
+      "b4fa8c33-9dc9-305d-b38c-74c4e640fa6e",
+      "8e89d25f-4a9a-e395-6466-a446c64d72f1",
+      "95af37cc-c1d6-bdbf-95da-8f62c3759d63"
+     ]
+    },
+    {
+     "id": "29",
+     "mutatorName": "String mutation",
+     "replacement": "(descricao.Trim()!=\"\")",
+     "location": {
+      "start": {
+       "line": 39,
+       "column": 36
+      },
+      "end": {
+       "line": 39,
+       "column": 72
+      }
+     },
+     "status": "Killed",
+     "static": false,
+     "coveredBy": [
+      "fce4502f-982f-435d-7036-1cd9bd058cdd",
+      "c6ea95f9-19cf-0806-1d98-f2c2f05298c6",
+      "3fecbb40-884e-2936-3feb-922d3cb39250",
+      "b4fa8c33-9dc9-305d-b38c-74c4e640fa6e",
+      "fc98fed5-d1cf-7ad1-71fa-a00e15d8890d",
+      "49d64c07-5ee2-d72f-76ad-1cd2d75393d6",
+      "8e89d25f-4a9a-e395-6466-a446c64d72f1",
+      "95af37cc-c1d6-bdbf-95da-8f62c3759d63"
+     ],
+     "killedBy": [
+      "fce4502f-982f-435d-7036-1cd9bd058cdd",
+      "c6ea95f9-19cf-0806-1d98-f2c2f05298c6",
+      "3fecbb40-884e-2936-3feb-922d3cb39250",
+      "b4fa8c33-9dc9-305d-b38c-74c4e640fa6e",
+      "fc98fed5-d1cf-7ad1-71fa-a00e15d8890d",
+      "49d64c07-5ee2-d72f-76ad-1cd2d75393d6",
+      "8e89d25f-4a9a-e395-6466-a446c64d72f1",
+      "95af37cc-c1d6-bdbf-95da-8f62c3759d63"
+     ]
+    },
+    {
+     "id": "30",
+     "mutatorName": "Equality mutation",
+     "replacement": "descricaoNormalizada?.Length < TamanhoMaximoDescricao",
+     "location": {
+      "start": {
+       "line": 41,
+       "column": 13
+      },
+      "end": {
+       "line": 41,
+       "column": 66
+      }
+     },
+     "status": "Killed",
+     "static": false,
+     "coveredBy": [
+      "fce4502f-982f-435d-7036-1cd9bd058cdd",
+      "c6ea95f9-19cf-0806-1d98-f2c2f05298c6",
+      "3fecbb40-884e-2936-3feb-922d3cb39250",
+      "b4fa8c33-9dc9-305d-b38c-74c4e640fa6e",
+      "fc98fed5-d1cf-7ad1-71fa-a00e15d8890d",
+      "49d64c07-5ee2-d72f-76ad-1cd2d75393d6",
+      "8e89d25f-4a9a-e395-6466-a446c64d72f1",
+      "95af37cc-c1d6-bdbf-95da-8f62c3759d63"
+     ],
+     "killedBy": [
+      "3fecbb40-884e-2936-3feb-922d3cb39250",
+      "b4fa8c33-9dc9-305d-b38c-74c4e640fa6e",
+      "8e89d25f-4a9a-e395-6466-a446c64d72f1"
+     ]
+    },
+    {
+     "id": "31",
+     "mutatorName": "Equality mutation",
+     "replacement": "descricaoNormalizada?.Length >= TamanhoMaximoDescricao",
+     "location": {
+      "start": {
+       "line": 41,
+       "column": 13
+      },
+      "end": {
+       "line": 41,
+       "column": 66
+      }
+     },
+     "status": "Killed",
+     "static": false,
+     "coveredBy": [
+      "fce4502f-982f-435d-7036-1cd9bd058cdd",
+      "c6ea95f9-19cf-0806-1d98-f2c2f05298c6",
+      "3fecbb40-884e-2936-3feb-922d3cb39250",
+      "b4fa8c33-9dc9-305d-b38c-74c4e640fa6e",
+      "fc98fed5-d1cf-7ad1-71fa-a00e15d8890d",
+      "49d64c07-5ee2-d72f-76ad-1cd2d75393d6",
+      "8e89d25f-4a9a-e395-6466-a446c64d72f1",
+      "95af37cc-c1d6-bdbf-95da-8f62c3759d63"
+     ],
+     "killedBy": [
+      "95af37cc-c1d6-bdbf-95da-8f62c3759d63"
+     ]
+    },
+    {
+     "id": "32",
+     "mutatorName": "Negate expression",
+     "replacement": "!(descricaoNormalizada?.Length > TamanhoMaximoDescricao)",
+     "location": {
+      "start": {
+       "line": 41,
+       "column": 13
+      },
+      "end": {
+       "line": 41,
+       "column": 66
+      }
+     },
+     "status": "Killed",
+     "static": false,
+     "coveredBy": [
+      "fce4502f-982f-435d-7036-1cd9bd058cdd",
+      "c6ea95f9-19cf-0806-1d98-f2c2f05298c6",
+      "3fecbb40-884e-2936-3feb-922d3cb39250",
+      "b4fa8c33-9dc9-305d-b38c-74c4e640fa6e",
+      "fc98fed5-d1cf-7ad1-71fa-a00e15d8890d",
+      "49d64c07-5ee2-d72f-76ad-1cd2d75393d6",
+      "8e89d25f-4a9a-e395-6466-a446c64d72f1",
+      "95af37cc-c1d6-bdbf-95da-8f62c3759d63"
+     ],
+     "killedBy": [
+      "fce4502f-982f-435d-7036-1cd9bd058cdd",
+      "c6ea95f9-19cf-0806-1d98-f2c2f05298c6",
+      "3fecbb40-884e-2936-3feb-922d3cb39250",
+      "b4fa8c33-9dc9-305d-b38c-74c4e640fa6e",
+      "fc98fed5-d1cf-7ad1-71fa-a00e15d8890d",
+      "49d64c07-5ee2-d72f-76ad-1cd2d75393d6",
+      "8e89d25f-4a9a-e395-6466-a446c64d72f1",
+      "95af37cc-c1d6-bdbf-95da-8f62c3759d63"
+     ]
+    },
+    {
+     "id": "33",
+     "mutatorName": "Statement mutation",
+     "replacement": ";",
+     "location": {
+      "start": {
+       "line": 42,
+       "column": 13
+      },
+      "end": {
+       "line": 42,
+       "column": 120
+      }
+     },
+     "status": "Killed",
+     "static": false,
+     "coveredBy": [
+      "8e89d25f-4a9a-e395-6466-a446c64d72f1"
+     ],
+     "killedBy": [
+      "8e89d25f-4a9a-e395-6466-a446c64d72f1"
+     ]
+    },
+    {
+     "id": "34",
+     "mutatorName": "String mutation",
+     "replacement": "\"\"",
+     "location": {
+      "start": {
+       "line": 42,
+       "column": 39
+      },
+      "end": {
+       "line": 42,
+       "column": 50
+      }
+     },
+     "status": "Killed",
+     "static": false,
+     "coveredBy": [
+      "8e89d25f-4a9a-e395-6466-a446c64d72f1"
+     ],
+     "killedBy": [
+      "8e89d25f-4a9a-e395-6466-a446c64d72f1"
+     ]
+    },
+    {
+     "id": "35",
+     "mutatorName": "String mutation",
+     "replacement": "$\"\"",
+     "location": {
+      "start": {
+       "line": 42,
+       "column": 52
+      },
+      "end": {
+       "line": 42,
+       "column": 118
+      }
+     },
+     "status": "Survived",
+     "static": false,
+     "coveredBy": [
+      "8e89d25f-4a9a-e395-6466-a446c64d72f1"
+     ],
+     "killedBy": []
+    },
+    {
+     "id": "36",
+     "mutatorName": "Arithmetic mutation",
+     "replacement": "valor - 0.00m",
+     "location": {
+      "start": {
+       "line": 44,
+       "column": 60
+      },
+      "end": {
+       "line": 44,
+       "column": 73
+      }
+     },
+     "status": "Survived",
+     "static": false,
+     "coveredBy": [
+      "fce4502f-982f-435d-7036-1cd9bd058cdd",
+      "c6ea95f9-19cf-0806-1d98-f2c2f05298c6",
+      "3fecbb40-884e-2936-3feb-922d3cb39250",
+      "b4fa8c33-9dc9-305d-b38c-74c4e640fa6e",
+      "fc98fed5-d1cf-7ad1-71fa-a00e15d8890d",
+      "49d64c07-5ee2-d72f-76ad-1cd2d75393d6",
+      "95af37cc-c1d6-bdbf-95da-8f62c3759d63"
+     ],
+     "killedBy": []
+    }
+   ]
+  }
+ },
+ "projectRoot": "src/Lancamentos.Domain",
+ "schemaVersion": "2",
+ "testFiles": {
+  "tests/Lancamentos.Domain.Tests/LancamentoTests.cs": {
+   "language": "cs",
+   "source": "using FluxoCaixa.Contracts;\nusing Lancamentos.Domain;\n\nnamespace Lancamentos.Domain.Tests;\n\npublic class LancamentoTests\n{\n    private static readonly DateOnly Data = new(2026, 12, 18);\n    private static readonly DateTimeOffset Agora = new(2026, 12, 18, 12, 0, 0, TimeSpan.Zero);\n\n    [Theory]\n    [InlineData(TipoLancamento.Credito)]\n    [InlineData(TipoLancamento.Debito)]\n    public void Registrar_com_dados_validos_cria_lancamento(TipoLancamento tipo)\n    {\n        var lancamento = Lancamento.Registrar(tipo, 10.50m, Data, \"  venda  \", Agora);\n\n        Assert.NotEqual(Guid.Empty, lancamento.Id);\n        Assert.Equal(tipo, lancamento.Tipo);\n        Assert.Equal(10.50m, lancamento.Valor);\n        Assert.Equal(Data, lancamento.Data);\n        Assert.Equal(\"venda\", lancamento.Descricao);\n        Assert.Equal(Agora, lancamento.CriadoEm);\n    }\n\n    [Theory]\n    [InlineData(TipoLancamento.Credito, 10)]\n    [InlineData(TipoLancamento.Debito, -10)]\n    public void ValorComSinal_reflete_o_tipo(TipoLancamento tipo, int esperado)\n    {\n        var lancamento = Lancamento.Registrar(tipo, 10m, Data, null, Agora);\n\n        Assert.Equal(esperado, lancamento.ValorComSinal);\n    }\n\n    [Fact]\n    public void Registrar_aceita_os_limites()\n    {\n        var descricao = new string('a', Lancamento.TamanhoMaximoDescricao);\n\n        var minimo = Lancamento.Registrar(TipoLancamento.Credito, 0.01m, Data, descricao, Agora);\n        var maximo = Lancamento.Registrar(TipoLancamento.Credito, Lancamento.ValorMaximo, Data, null, Agora);\n\n        Assert.Equal(0.01m, minimo.Valor);\n        Assert.Equal(descricao, minimo.Descricao);\n        Assert.Equal(1_000_000.00m, maximo.Valor);\n    }\n\n    [Theory]\n    [InlineData(\"0\")]\n    [InlineData(\"-1\")]\n    [InlineData(\"1.001\")]\n    [InlineData(\"1000000.01\")]\n    public void Registrar_com_valor_invalido_falha(string valor)\n    {\n        var excecao = Assert.Throws<DomainException>(() => Lancamento.Registrar(\n            TipoLancamento.Credito, decimal.Parse(valor, System.Globalization.CultureInfo.InvariantCulture), Data, null, Agora));\n\n        Assert.Equal(\"valor\", excecao.Campo);\n    }\n\n    [Fact]\n    public void Registrar_com_tipo_desconhecido_falha()\n    {\n        var excecao = Assert.Throws<DomainException>(() =>\n            Lancamento.Registrar((TipoLancamento)99, 1m, Data, null, Agora));\n\n        Assert.Equal(\"tipo\", excecao.Campo);\n    }\n\n    [Fact]\n    public void Registrar_sem_data_falha()\n    {\n        var excecao = Assert.Throws<DomainException>(() =>\n            Lancamento.Registrar(TipoLancamento.Credito, 1m, default, null, Agora));\n\n        Assert.Equal(\"data\", excecao.Campo);\n    }\n\n    [Fact]\n    public void Registrar_com_descricao_longa_falha()\n    {\n        var excecao = Assert.Throws<DomainException>(() => Lancamento.Registrar(\n            TipoLancamento.Credito, 1m, Data, new string('a', Lancamento.TamanhoMaximoDescricao + 1), Agora));\n\n        Assert.Equal(\"descricao\", excecao.Campo);\n    }\n\n    [Theory]\n    [InlineData(null)]\n    [InlineData(\"   \")]\n    public void Registrar_com_descricao_vazia_guarda_nulo(string? descricao)\n    {\n        var lancamento = Lancamento.Registrar(TipoLancamento.Debito, 1m, Data, descricao, Agora);\n\n        Assert.Null(lancamento.Descricao);\n    }\n}\n",
+   "tests": [
+    {
+     "id": "3fecbb40-884e-2936-3feb-922d3cb39250",
+     "name": "Lancamentos.Domain.Tests.LancamentoTests.Registrar_com_dados_validos_cria_lancamento",
+     "location": {
+      "start": {
+       "line": 11,
+       "column": 5
+      },
+      "end": {
+       "line": 24,
+       "column": 6
+      }
+     }
+    },
+    {
+     "id": "b4fa8c33-9dc9-305d-b38c-74c4e640fa6e",
+     "name": "Lancamentos.Domain.Tests.LancamentoTests.Registrar_com_dados_validos_cria_lancamento",
+     "location": {
+      "start": {
+       "line": 11,
+       "column": 5
+      },
+      "end": {
+       "line": 24,
+       "column": 6
+      }
+     }
+    },
+    {
+     "id": "fc98fed5-d1cf-7ad1-71fa-a00e15d8890d",
+     "name": "Lancamentos.Domain.Tests.LancamentoTests.ValorComSinal_reflete_o_tipo",
+     "location": {
+      "start": {
+       "line": 26,
+       "column": 5
+      },
+      "end": {
+       "line": 34,
+       "column": 6
+      }
+     }
+    },
+    {
+     "id": "49d64c07-5ee2-d72f-76ad-1cd2d75393d6",
+     "name": "Lancamentos.Domain.Tests.LancamentoTests.ValorComSinal_reflete_o_tipo",
+     "location": {
+      "start": {
+       "line": 26,
+       "column": 5
+      },
+      "end": {
+       "line": 34,
+       "column": 6
+      }
+     }
+    },
+    {
+     "id": "95af37cc-c1d6-bdbf-95da-8f62c3759d63",
+     "name": "Lancamentos.Domain.Tests.LancamentoTests.Registrar_aceita_os_limites",
+     "location": {
+      "start": {
+       "line": 36,
+       "column": 5
+      },
+      "end": {
+       "line": 47,
+       "column": 6
+      }
+     }
+    },
+    {
+     "id": "0864819c-23be-8f50-3eb3-e3206b8f648c",
+     "name": "Lancamentos.Domain.Tests.LancamentoTests.Registrar_com_valor_invalido_falha",
+     "location": {
+      "start": {
+       "line": 49,
+       "column": 5
+      },
+      "end": {
+       "line": 60,
+       "column": 6
+      }
+     }
+    },
+    {
+     "id": "e6a112ae-eb8d-d953-7468-31c5a6e57663",
+     "name": "Lancamentos.Domain.Tests.LancamentoTests.Registrar_com_valor_invalido_falha",
+     "location": {
+      "start": {
+       "line": 49,
+       "column": 5
+      },
+      "end": {
+       "line": 60,
+       "column": 6
+      }
+     }
+    },
+    {
+     "id": "43672ae0-7928-e8e8-0ffc-1791213bcc1c",
+     "name": "Lancamentos.Domain.Tests.LancamentoTests.Registrar_com_valor_invalido_falha",
+     "location": {
+      "start": {
+       "line": 49,
+       "column": 5
+      },
+      "end": {
+       "line": 60,
+       "column": 6
+      }
+     }
+    },
+    {
+     "id": "729a3104-3a14-a034-dc0e-d2cb3638e517",
+     "name": "Lancamentos.Domain.Tests.LancamentoTests.Registrar_com_valor_invalido_falha",
+     "location": {
+      "start": {
+       "line": 49,
+       "column": 5
+      },
+      "end": {
+       "line": 60,
+       "column": 6
+      }
+     }
+    },
+    {
+     "id": "372ced0f-456d-2cb7-6637-843046fa54a1",
+     "name": "Lancamentos.Domain.Tests.LancamentoTests.Registrar_com_tipo_desconhecido_falha",
+     "location": {
+      "start": {
+       "line": 62,
+       "column": 5
+      },
+      "end": {
+       "line": 69,
+       "column": 6
+      }
+     }
+    },
+    {
+     "id": "7490188e-2cbb-a721-f8d0-e437992b8e82",
+     "name": "Lancamentos.Domain.Tests.LancamentoTests.Registrar_sem_data_falha",
+     "location": {
+      "start": {
+       "line": 71,
+       "column": 5
+      },
+      "end": {
+       "line": 78,
+       "column": 6
+      }
+     }
+    },
+    {
+     "id": "8e89d25f-4a9a-e395-6466-a446c64d72f1",
+     "name": "Lancamentos.Domain.Tests.LancamentoTests.Registrar_com_descricao_longa_falha",
+     "location": {
+      "start": {
+       "line": 80,
+       "column": 5
+      },
+      "end": {
+       "line": 87,
+       "column": 6
+      }
+     }
+    },
+    {
+     "id": "fce4502f-982f-435d-7036-1cd9bd058cdd",
+     "name": "Lancamentos.Domain.Tests.LancamentoTests.Registrar_com_descricao_vazia_guarda_nulo",
+     "location": {
+      "start": {
+       "line": 89,
+       "column": 5
+      },
+      "end": {
+       "line": 97,
+       "column": 6
+      }
+     }
+    },
+    {
+     "id": "c6ea95f9-19cf-0806-1d98-f2c2f05298c6",
+     "name": "Lancamentos.Domain.Tests.LancamentoTests.Registrar_com_descricao_vazia_guarda_nulo",
+     "location": {
+      "start": {
+       "line": 89,
+       "column": 5
+      },
+      "end": {
+       "line": 97,
+       "column": 6
+      }
+     }
+    }
+   ]
+  }
+ },
+ "thresholds": {
+  "high": 80,
+  "low": 60
+ }
+}

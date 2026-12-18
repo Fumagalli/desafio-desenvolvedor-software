@@ -1,0 +1,325 @@
+{
+ "files": {
+  "src/Consolidado.Domain/DomainException.cs": {
+   "language": "cs",
+   "source": "namespace Consolidado.Domain;\n\npublic sealed class DomainException(string mensagem) : Exception(mensagem);\n",
+   "mutants": []
+  },
+  "src/Consolidado.Domain/Movimento.cs": {
+   "language": "cs",
+   "source": "using FluxoCaixa.Contracts;\nnamespace Consolidado.Domain;\n\npublic sealed record Movimento\n{\n    private Movimento(Guid lancamentoId, DateOnly data, decimal credito, decimal debito)\n    {\n        LancamentoId = lancamentoId;\n        Data = data;\n        Credito = credito;\n        Debito = debito;\n    }\n\n    public Guid LancamentoId { get; }\n    public DateOnly Data { get; }\n    public decimal Credito { get; }\n    public decimal Debito { get; }\n\n    public static Movimento Criar(Guid lancamentoId, DateOnly data, TipoLancamento tipo, decimal valor)\n    {\n        if (valor <= 0)\n            throw new DomainException($\"Valor deve ser positivo: {valor}.\");\n\n        return tipo switch\n        {\n            TipoLancamento.Credito => new Movimento(lancamentoId, data, valor, 0m),\n            TipoLancamento.Debito => new Movimento(lancamentoId, data, 0m, valor),\n            _ => throw new DomainException($\"Tipo de lançamento desconhecido: {tipo}.\")\n        };\n    }\n}\n",
+   "mutants": [
+    {
+     "id": "0",
+     "mutatorName": "Block removal mutation",
+     "replacement": "{}",
+     "location": {
+      "start": {
+       "line": 7,
+       "column": 5
+      },
+      "end": {
+       "line": 12,
+       "column": 6
+      }
+     },
+     "status": "Killed",
+     "static": false,
+     "coveredBy": [
+      "e1812e4a-0bf1-306e-a26d-4a796cb77254",
+      "56395a9a-4a1a-d1e3-43ac-97abef5bfa88"
+     ],
+     "killedBy": [
+      "e1812e4a-0bf1-306e-a26d-4a796cb77254",
+      "56395a9a-4a1a-d1e3-43ac-97abef5bfa88"
+     ]
+    },
+    {
+     "id": "1",
+     "mutatorName": "Block removal mutation",
+     "replacement": "{}",
+     "location": {
+      "start": {
+       "line": 20,
+       "column": 5
+      },
+      "end": {
+       "line": 30,
+       "column": 6
+      }
+     },
+     "status": "Ignored",
+     "statusReason": "Removed by block already covered filter",
+     "static": false,
+     "coveredBy": [
+      "e1812e4a-0bf1-306e-a26d-4a796cb77254",
+      "56395a9a-4a1a-d1e3-43ac-97abef5bfa88",
+      "436691c9-3a90-1a4b-8161-d2cc21fa6efe",
+      "d1f62c29-8774-6fab-dde6-1efaaa2a07c4"
+     ],
+     "killedBy": []
+    },
+    {
+     "id": "2",
+     "mutatorName": "Equality mutation",
+     "replacement": "valor > 0",
+     "location": {
+      "start": {
+       "line": 21,
+       "column": 13
+      },
+      "end": {
+       "line": 21,
+       "column": 23
+      }
+     },
+     "status": "Killed",
+     "static": false,
+     "coveredBy": [
+      "e1812e4a-0bf1-306e-a26d-4a796cb77254",
+      "56395a9a-4a1a-d1e3-43ac-97abef5bfa88",
+      "436691c9-3a90-1a4b-8161-d2cc21fa6efe",
+      "d1f62c29-8774-6fab-dde6-1efaaa2a07c4"
+     ],
+     "killedBy": [
+      "e1812e4a-0bf1-306e-a26d-4a796cb77254",
+      "56395a9a-4a1a-d1e3-43ac-97abef5bfa88",
+      "d1f62c29-8774-6fab-dde6-1efaaa2a07c4"
+     ]
+    },
+    {
+     "id": "3",
+     "mutatorName": "Equality mutation",
+     "replacement": "valor < 0",
+     "location": {
+      "start": {
+       "line": 21,
+       "column": 13
+      },
+      "end": {
+       "line": 21,
+       "column": 23
+      }
+     },
+     "status": "Killed",
+     "static": false,
+     "coveredBy": [
+      "e1812e4a-0bf1-306e-a26d-4a796cb77254",
+      "56395a9a-4a1a-d1e3-43ac-97abef5bfa88",
+      "436691c9-3a90-1a4b-8161-d2cc21fa6efe",
+      "d1f62c29-8774-6fab-dde6-1efaaa2a07c4"
+     ],
+     "killedBy": [
+      "d1f62c29-8774-6fab-dde6-1efaaa2a07c4"
+     ]
+    },
+    {
+     "id": "4",
+     "mutatorName": "Negate expression",
+     "replacement": "!(valor <= 0)",
+     "location": {
+      "start": {
+       "line": 21,
+       "column": 13
+      },
+      "end": {
+       "line": 21,
+       "column": 23
+      }
+     },
+     "status": "Killed",
+     "static": false,
+     "coveredBy": [
+      "e1812e4a-0bf1-306e-a26d-4a796cb77254",
+      "56395a9a-4a1a-d1e3-43ac-97abef5bfa88",
+      "436691c9-3a90-1a4b-8161-d2cc21fa6efe",
+      "d1f62c29-8774-6fab-dde6-1efaaa2a07c4"
+     ],
+     "killedBy": [
+      "e1812e4a-0bf1-306e-a26d-4a796cb77254",
+      "56395a9a-4a1a-d1e3-43ac-97abef5bfa88",
+      "d1f62c29-8774-6fab-dde6-1efaaa2a07c4"
+     ]
+    },
+    {
+     "id": "5",
+     "mutatorName": "Statement mutation",
+     "replacement": ";",
+     "location": {
+      "start": {
+       "line": 22,
+       "column": 13
+      },
+      "end": {
+       "line": 22,
+       "column": 77
+      }
+     },
+     "status": "Killed",
+     "static": false,
+     "coveredBy": [
+      "d1f62c29-8774-6fab-dde6-1efaaa2a07c4"
+     ],
+     "killedBy": [
+      "d1f62c29-8774-6fab-dde6-1efaaa2a07c4"
+     ]
+    },
+    {
+     "id": "6",
+     "mutatorName": "String mutation",
+     "replacement": "$\"\"",
+     "location": {
+      "start": {
+       "line": 22,
+       "column": 39
+      },
+      "end": {
+       "line": 22,
+       "column": 75
+      }
+     },
+     "status": "Survived",
+     "static": false,
+     "coveredBy": [
+      "d1f62c29-8774-6fab-dde6-1efaaa2a07c4"
+     ],
+     "killedBy": []
+    },
+    {
+     "id": "7",
+     "mutatorName": "String mutation",
+     "replacement": "$\"\"",
+     "location": {
+      "start": {
+       "line": 28,
+       "column": 44
+      },
+      "end": {
+       "line": 28,
+       "column": 87
+      }
+     },
+     "status": "Survived",
+     "static": false,
+     "coveredBy": [
+      "436691c9-3a90-1a4b-8161-d2cc21fa6efe"
+     ],
+     "killedBy": []
+    }
+   ]
+  },
+  "src/Consolidado.Domain/SaldoDiario.cs": {
+   "language": "cs",
+   "source": "namespace Consolidado.Domain;\n\npublic sealed class SaldoDiario(DateOnly data, decimal totalCreditos, decimal totalDebitos)\n{\n    public DateOnly Data { get; } = data;\n    public decimal TotalCreditos { get; } = totalCreditos;\n    public decimal TotalDebitos { get; } = totalDebitos;\n    public decimal Saldo => TotalCreditos - TotalDebitos;\n\n    public static SaldoDiario SemMovimento(DateOnly data) => new(data, 0m, 0m);\n}\n",
+   "mutants": [
+    {
+     "id": "8",
+     "mutatorName": "Arithmetic mutation",
+     "replacement": "TotalCreditos + TotalDebitos",
+     "location": {
+      "start": {
+       "line": 8,
+       "column": 29
+      },
+      "end": {
+       "line": 8,
+       "column": 57
+      }
+     },
+     "status": "Killed",
+     "static": false,
+     "coveredBy": [
+      "02b70400-b469-f36d-3aa7-5427c87597c9"
+     ],
+     "killedBy": [
+      "02b70400-b469-f36d-3aa7-5427c87597c9"
+     ]
+    }
+   ]
+  }
+ },
+ "projectRoot": "src/Consolidado.Domain",
+ "schemaVersion": "2",
+ "testFiles": {
+  "tests/Consolidado.Tests/AplicarLancamentoHandlerTests.cs": {
+   "language": "cs",
+   "source": "using Consolidado.Application;\nusing Consolidado.Domain;\nusing FluxoCaixa.Contracts;\n\nnamespace Consolidado.Tests;\n\npublic class AplicarLancamentoHandlerTests\n{\n    private readonly FakeRepositorio _repositorio = new();\n\n    [Theory]\n    [InlineData(TipoLancamento.Credito, 10, 0)]\n    [InlineData(TipoLancamento.Debito, 0, 10)]\n    public async Task Converte_evento_em_movimento(TipoLancamento tipo, int credito, int debito)\n    {\n        await new AplicarLancamentoHandler(_repositorio).ExecutarAsync(Evento(tipo, 10m), CancellationToken.None);\n\n        Assert.Equal(credito, _repositorio.Movimento!.Credito);\n        Assert.Equal(debito, _repositorio.Movimento.Debito);\n    }\n\n    [Theory]\n    [InlineData((TipoLancamento)99, 1)]\n    [InlineData(TipoLancamento.Credito, 0)]\n    public async Task Evento_invalido_falha_sem_gravar(TipoLancamento tipo, int valor)\n    {\n        await Assert.ThrowsAsync<DomainException>(() =>\n            new AplicarLancamentoHandler(_repositorio).ExecutarAsync(Evento(tipo, valor), CancellationToken.None));\n\n        Assert.Null(_repositorio.Movimento);\n    }\n\n    [Fact]\n    public void Saldo_e_creditos_menos_debitos() =>\n        Assert.Equal(-5m, new SaldoDiario(new DateOnly(2026, 12, 18), 10m, 15m).Saldo);\n\n    private static LancamentoRegistrado Evento(TipoLancamento tipo, decimal valor) =>\n        new(Guid.CreateVersion7(), new DateOnly(2026, 12, 18), tipo, valor, DateTimeOffset.UtcNow);\n\n    private sealed class FakeRepositorio : ISaldoRepository\n    {\n        public Movimento? Movimento { get; private set; }\n\n        public Task<bool> AplicarAsync(Movimento movimento, CancellationToken cancellationToken)\n        {\n            Movimento = movimento;\n            return Task.FromResult(true);\n        }\n\n        public Task<SaldoDiario?> ObterAsync(DateOnly data, CancellationToken cancellationToken) =>\n            Task.FromResult<SaldoDiario?>(null);\n    }\n}\n",
+   "tests": [
+    {
+     "id": "56395a9a-4a1a-d1e3-43ac-97abef5bfa88",
+     "name": "Consolidado.Tests.AplicarLancamentoHandlerTests.Converte_evento_em_movimento",
+     "location": {
+      "start": {
+       "line": 11,
+       "column": 5
+      },
+      "end": {
+       "line": 20,
+       "column": 6
+      }
+     }
+    },
+    {
+     "id": "e1812e4a-0bf1-306e-a26d-4a796cb77254",
+     "name": "Consolidado.Tests.AplicarLancamentoHandlerTests.Converte_evento_em_movimento",
+     "location": {
+      "start": {
+       "line": 11,
+       "column": 5
+      },
+      "end": {
+       "line": 20,
+       "column": 6
+      }
+     }
+    },
+    {
+     "id": "436691c9-3a90-1a4b-8161-d2cc21fa6efe",
+     "name": "Consolidado.Tests.AplicarLancamentoHandlerTests.Evento_invalido_falha_sem_gravar",
+     "location": {
+      "start": {
+       "line": 22,
+       "column": 5
+      },
+      "end": {
+       "line": 31,
+       "column": 6
+      }
+     }
+    },
+    {
+     "id": "d1f62c29-8774-6fab-dde6-1efaaa2a07c4",
+     "name": "Consolidado.Tests.AplicarLancamentoHandlerTests.Evento_invalido_falha_sem_gravar",
+     "location": {
+      "start": {
+       "line": 22,
+       "column": 5
+      },
+      "end": {
+       "line": 31,
+       "column": 6
+      }
+     }
+    },
+    {
+     "id": "02b70400-b469-f36d-3aa7-5427c87597c9",
+     "name": "Consolidado.Tests.AplicarLancamentoHandlerTests.Saldo_e_creditos_menos_debitos",
+     "location": {
+      "start": {
+       "line": 33,
+       "column": 5
+      },
+      "end": {
+       "line": 35,
+       "column": 88
+      }
+     }
+    }
+   ]
+  }
+ },
+ "thresholds": {
+  "high": 80,
+  "low": 60
+ }
+}

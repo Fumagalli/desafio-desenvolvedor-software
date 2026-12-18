@@ -17,6 +17,7 @@ public sealed class NovoLancamento(TimeProvider? relogio = null)
     }
 
     public string? Descricao { get; set; }
+    public string Origem => "painel";
 
     public void FixarData(DateOnly data) => _dataFixada = data;
 

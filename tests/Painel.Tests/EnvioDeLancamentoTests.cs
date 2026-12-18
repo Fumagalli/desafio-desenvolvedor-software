@@ -119,6 +119,14 @@ public class EnvioDeLancamentoTests
         Assert.Single(_servidor.Chaves);
     }
 
+    [Fact]
+    public async Task Todo_lancamento_informa_o_painel_como_origem()
+    {
+        await _envio.EnviarAsync(_novo);
+
+        Assert.Contains("\"origem\":\"painel\"", Assert.Single(_servidor.Corpos));
+    }
+
     private sealed class Relogio : TimeProvider
     {
         private DateTimeOffset _agora = new(2026, 12, 18, 23, 59, 0, TimeSpan.Zero);
@@ -134,13 +142,15 @@ public class EnvioDeLancamentoTests
     {
         public HttpStatusCode? Status { get; set; } = HttpStatusCode.Created;
         public List<string> Chaves { get; } = [];
+        public List<string> Corpos { get; } = [];
 
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
+            Corpos.Add(await request.Content!.ReadAsStringAsync(cancellationToken));
             Chaves.Add(Assert.Single(request.Headers.GetValues("Idempotency-Key")));
 
             return Status is { } status
-                ? Task.FromResult(new HttpResponseMessage(status) { Content = new StringContent(Criado, Encoding.UTF8, "application/json") })
+                ? new HttpResponseMessage(status) { Content = new StringContent(Criado, Encoding.UTF8, "application/json") }
                 : throw new TaskCanceledException();
         }
     }

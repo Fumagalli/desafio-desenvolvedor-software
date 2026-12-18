@@ -31,7 +31,7 @@ internal sealed class LancamentoRepository(LancamentosDbContext contexto) : ILan
         await contexto.Lancamentos.AsNoTracking()
             .Where(x => x.Data == data)
             .OrderBy(x => x.Id)
-            .Skip((pagina - 1) * tamanho)
+            .Skip((int)Math.Min((pagina - 1L) * tamanho, int.MaxValue))
             .Take(tamanho)
             .ToListAsync(cancellationToken);
 }

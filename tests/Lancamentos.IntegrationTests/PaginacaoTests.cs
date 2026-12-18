@@ -68,6 +68,30 @@ public sealed class PaginacaoTests : IAsyncLifetime
         Assert.True(cabecalhos.TryGetProperty("Link", out _));
     }
 
+    [Theory]
+    [InlineData("tamanho=0", "tamanho")]
+    [InlineData("tamanho=201", "tamanho")]
+    [InlineData("pagina=0", "pagina")]
+    [InlineData("pagina=-1", "pagina")]
+    public async Task Paginacao_fora_do_limite_devolve_400(string consulta, string campo)
+    {
+        using var resposta = await _cliente.GetAsync($"/lancamentos?data={Data}&{consulta}");
+        var corpo = await resposta.Content.ReadFromJsonAsync<JsonElement>();
+
+        Assert.Equal(HttpStatusCode.BadRequest, resposta.StatusCode);
+        Assert.False(string.IsNullOrWhiteSpace(corpo.GetProperty("errors").GetProperty(campo)[0].GetString()));
+    }
+
+    [Theory]
+    [InlineData("tamanho=200")]
+    [InlineData("pagina=2147483647&tamanho=200")]
+    public async Task Paginacao_no_limite_e_aceita(string consulta)
+    {
+        using var resposta = await _cliente.GetAsync($"/lancamentos?data={Data}&{consulta}");
+
+        Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
+    }
+
     private static string Alvo(string link, string relacao)
     {
         Assert.EndsWith($"rel=\"{relacao}\"", link);

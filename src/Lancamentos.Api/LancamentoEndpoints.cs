@@ -88,15 +88,19 @@ internal static class LancamentoEndpoints
 
         grupo.MapGet("/", async (DateOnly data, HttpResponse resposta, ILancamentoRepository repositorio, CancellationToken cancellationToken, int pagina = 1, int tamanho = 50) =>
         {
-            pagina = Math.Max(pagina, 1);
-            tamanho = Math.Clamp(tamanho, 1, TamanhoMaximoPagina);
+            if (pagina < 1)
+                return Results.ValidationProblem(new Dictionary<string, string[]> { ["pagina"] = ["Pagina começa em 1."] });
+
+            if (tamanho is < 1 or > TamanhoMaximoPagina)
+                return Results.ValidationProblem(new Dictionary<string, string[]> { ["tamanho"] = [$"Tamanho deve estar entre 1 e {TamanhoMaximoPagina}."] });
+
             var total = await repositorio.ContarPorDataAsync(data, cancellationToken);
             var lancamentos = await repositorio.ListarPorDataAsync(data, pagina, tamanho, cancellationToken);
             DescreverPaginacao(resposta, data, pagina, tamanho, total);
             return Results.Ok(lancamentos.Select(LancamentoResponse.De));
         })
             .WithSummary("Lista os lançamentos de uma data")
-            .WithDescription("Paginado: pagina começa em 1 e tamanho vai até 200. Exemplo: ?data=2026-12-18&pagina=1&tamanho=50.")
+            .WithDescription("Paginado: pagina começa em 1 e tamanho vai de 1 a 200; fora disso, 400. Exemplo: ?data=2026-12-18&pagina=1&tamanho=50.")
             .Produces<IEnumerable<LancamentoResponse>>()
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .AddOpenApiOperationTransformer((operation, _, _) =>

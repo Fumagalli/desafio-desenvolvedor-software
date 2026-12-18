@@ -2,6 +2,7 @@
 # Simula caixas lançando, listando e consultando o saldo, e confere se o saldo consolidado fecha
 # com a soma dos lançamentos aceitos.
 # Uso: tests/carga/caixas.sh <caixas> <data-sem-lancamentos> <duracao> <pausa-min-s> <pausa-max-s> <resumo>
+# A data precisa estar na janela aceita (até 365 dias atrás e 1 dia à frente, em UTC): use uma data passada sem lançamentos.
 set -euo pipefail
 
 CAIXAS="${1:?caixas}"; DATA="${2:?data}"; DURACAO="${3:?duracao}"
@@ -13,6 +14,9 @@ saldo() { curl -s "http://localhost:8082/saldos/$DATA" | python -c 'import json,
 
 [ "$(docker compose ps -q --status running consolidado-api | wc -l)" -eq 2 ] || falhar "o Consolidado não está com 2 réplicas"
 [ "$(docker compose ps -q --status running lancamentos-api | wc -l)" -eq 1 ] || falhar "lancamentos-api fora do ar"
+HOJE=$(date -u +%F)
+MINIMO=$(date -u -d "$HOJE -365 days" +%F); MAXIMO=$(date -u -d "$HOJE +1 day" +%F)
+[[ ! "$DATA" < "$MINIMO" && ! "$DATA" > "$MAXIMO" ]] || falhar "a data $DATA está fora da janela aceita ($MINIMO a $MAXIMO)"
 [ "$(saldo)" = "0.00" ] || falhar "a data $DATA já tem lançamentos"
 PENDENTES=$(docker compose exec -T db-lancamentos psql -U postgres -d lancamentos -tAc 'select count(*) from "OutboxMessage"')
 [ "$PENDENTES" -eq 0 ] || falhar "há $PENDENTES mensagens pendentes no outbox"

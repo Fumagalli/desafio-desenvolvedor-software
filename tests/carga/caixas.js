@@ -4,7 +4,7 @@ import { Counter } from 'k6/metrics';
 
 const LANCAMENTOS = __ENV.LANCAMENTOS_URL || 'http://lancamentos-api:8080';
 const CONSOLIDADO = __ENV.CONSOLIDADO_URL || 'http://consolidado-gateway:8080';
-const DATA = __ENV.DATA || '2030-01-01';
+const DATA = __ENV.DATA || new Date().toISOString().slice(0, 10);
 const CAIXAS = Number(__ENV.CAIXAS || 20);
 
 const centavosDeCredito = new Counter('centavos_credito_aceitos');

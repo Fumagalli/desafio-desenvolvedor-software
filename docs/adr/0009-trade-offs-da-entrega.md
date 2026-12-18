@@ -54,6 +54,7 @@ Os projetos `Lancamentos.Domain` (`src/Lancamentos.Domain/Lancamento.cs`) e `Con
 - `/metrics` sem autenticação, nas duas APIs. Limitação local: no gateway, o scrape cai em uma réplica por vez, por round robin. Em produção, o scrape é por réplica, com service discovery.
 - O exportador Prometheus é o pacote `OpenTelemetry.Exporter.Prometheus.AspNetCore` na versão `1.22.0-beta.1`, que é beta. Usado por ser o caminho mais curto para expor métricas no formato Prometheus, com o risco de API ainda instável.
 - O compose não inclui Prometheus. O `/metrics` fica exposto para um coletor externo; nada coleta essas métricas localmente.
+- O `/metrics` também fica público pelos gateways: pelo nginx do Consolidado (porta 8082) e pelo painel (`/api/consolidado/metrics`, porta 8080). Isso é aceitável só em uso local.
 - Métricas não vão ao Jaeger: o OTLP leva só traces.
 
 ## Alternativas descartadas nesta ADR

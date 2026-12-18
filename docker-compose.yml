@@ -16,8 +16,6 @@ services:
       POSTGRES_DB: lancamentos
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
-    ports:
-      - "5432:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d lancamentos"]
       interval: 5s
@@ -30,8 +28,6 @@ services:
       POSTGRES_DB: consolidado
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
-    ports:
-      - "5433:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d consolidado"]
       interval: 5s

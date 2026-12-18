@@ -181,6 +181,17 @@ curl -i -X POST http://localhost:8081/lancamentos \
   -d '{"tipo":"Credito","valor":-10,"data":"2026-12-17"}'
 ```
 
+Reenvio sem duplicar, com o cabeçalho opcional `Idempotency-Key` (até 200 caracteres): mesma chave e mesmo corpo devolvem `201` com o mesmo `Location`, sem criar novo lançamento. Mesma chave com corpo diferente responde `422`. Chave com mais de 200 caracteres responde `400`.
+
+```bash
+curl -i -X POST http://localhost:8081/lancamentos \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: venda-2026-12-17-0001" \
+  -d '{"tipo":"Credito","valor":10,"data":"2026-12-17"}'
+```
+
+A chave é gravada na tabela `chaves_idempotencia`, na mesma transação do lançamento e da publicação no outbox. O teste de concorrência em `tests/Lancamentos.IntegrationTests/IdempotenciaTests.cs` envia 20 requisições simultâneas com a mesma chave e confere que criam um lançamento e um evento. As chaves não expiram. Este exemplo ainda não foi executado contra a stack.
+
 Consultar um lançamento pelo identificador:
 
 ```bash
@@ -476,6 +487,7 @@ Estes itens não fazem parte da entrega atual.
 - Rotina automática para reprocessar mensagens da DLQ, sem chamada manual.
 - Política de retenção ou arquivamento da tabela de mensagens processadas (ver ADR 0008).
 - Versionamento da API.
+- Expiração das chaves de `Idempotency-Key`: hoje não expiram, e a tabela `chaves_idempotencia` cresce com cada chave usada.
 - Estorno por lançamento inverso: um estorno é um novo lançamento de sinal oposto, que preserva o histórico em vez de alterar o original.
 - Saldo acumulado entre dias: hoje o saldo é por dia. Um saldo acumulado exige a soma dos saldos anteriores ou uma projeção contínua.
 - Paginação por cursor: hoje a listagem usa `Skip` e `Take` (`src/Lancamentos.Infrastructure/Adaptadores.cs`, linhas 19 e 20). Com cursor, por exemplo keyset no `id` UUID v7, a página seguinte não depende do deslocamento.

@@ -23,6 +23,29 @@ public class LancamentoTests
     }
 
     [Theory]
+    [InlineData(TipoLancamento.Credito, 10)]
+    [InlineData(TipoLancamento.Debito, -10)]
+    public void ValorComSinal_reflete_o_tipo(TipoLancamento tipo, int esperado)
+    {
+        var lancamento = Lancamento.Registrar(tipo, 10m, Data, null, Agora);
+
+        Assert.Equal(esperado, lancamento.ValorComSinal);
+    }
+
+    [Fact]
+    public void Registrar_aceita_os_limites()
+    {
+        var descricao = new string('a', Lancamento.TamanhoMaximoDescricao);
+
+        var minimo = Lancamento.Registrar(TipoLancamento.Credito, 0.01m, Data, descricao, Agora);
+        var maximo = Lancamento.Registrar(TipoLancamento.Credito, Lancamento.ValorMaximo, Data, null, Agora);
+
+        Assert.Equal(0.01m, minimo.Valor);
+        Assert.Equal(descricao, minimo.Descricao);
+        Assert.Equal(Lancamento.ValorMaximo, maximo.Valor);
+    }
+
+    [Theory]
     [InlineData("0")]
     [InlineData("-1")]
     [InlineData("1.001")]

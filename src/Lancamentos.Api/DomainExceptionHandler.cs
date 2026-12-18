@@ -1,0 +1,17 @@
+using Lancamentos.Domain;
+using Microsoft.AspNetCore.Diagnostics;
+
+namespace Lancamentos.Api;
+
+internal sealed class DomainExceptionHandler : IExceptionHandler
+{
+    public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
+    {
+        if (exception is not DomainException erro)
+            return false;
+
+        var erros = new Dictionary<string, string[]> { [erro.Campo] = [erro.Message] };
+        await Results.ValidationProblem(erros).ExecuteAsync(httpContext);
+        return true;
+    }
+}

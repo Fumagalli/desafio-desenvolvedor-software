@@ -21,6 +21,7 @@ public sealed class Lancamento
     public DateOnly Data { get; }
     public string? Descricao { get; }
     public DateTimeOffset CriadoEm { get; }
+    public decimal ValorComSinal => Tipo == TipoLancamento.Debito ? -Valor : Valor;
 
     public static Lancamento Registrar(TipoLancamento tipo, decimal valor, DateOnly data, string? descricao, DateTimeOffset criadoEm)
     {

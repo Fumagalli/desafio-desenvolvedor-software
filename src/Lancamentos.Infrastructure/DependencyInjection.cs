@@ -1,0 +1,41 @@
+using Lancamentos.Application;
+using MassTransit;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Lancamentos.Infrastructure;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddInfraestrutura(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddDbContext<LancamentosDbContext>(options =>
+            options.UseNpgsql(configuration.GetConnectionString("Lancamentos")));
+
+        services.AddMassTransit(bus =>
+        {
+            bus.AddEntityFrameworkOutbox<LancamentosDbContext>(outbox =>
+            {
+                outbox.UsePostgres();
+                outbox.UseBusOutbox();
+            });
+
+            bus.UsingRabbitMq((_, rabbit) => rabbit.Host(new Uri(configuration.GetConnectionString("RabbitMq")!)));
+        });
+
+        services.AddScoped<ILancamentoRepository, LancamentoRepository>();
+        services.AddScoped<IPublicadorEventos, PublicadorEventos>();
+        services.AddScoped<IUnidadeDeTrabalho>(provider => provider.GetRequiredService<LancamentosDbContext>());
+        services.AddScoped<RegistrarLancamentoHandler>();
+        services.AddSingleton(TimeProvider.System);
+
+        return services;
+    }
+
+    public static async Task AplicarMigracoesAsync(this IServiceProvider services)
+    {
+        await using var escopo = services.CreateAsyncScope();
+        await escopo.ServiceProvider.GetRequiredService<LancamentosDbContext>().Database.MigrateAsync();
+    }
+}

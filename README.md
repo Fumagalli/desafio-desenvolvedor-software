@@ -24,7 +24,7 @@ Decisões técnicas e seus motivos estão em [docs/adr/](docs/adr/). Os requisit
 - RNF2 na leitura, medido em 18/12 com a stack estável, a 50 req/s por 60 s e 3001 requisições em cada cenário: uma data (com cache) teve 0,00% de falha e p95 de 1,17 ms; datas variadas (consulta ao banco) tiveram 0,00% de falha e p95 de 3,61 ms.
 - Swagger UI das duas APIs responde 200 no compose (commit `08bfabf`).
 - Ingestão acima de 50 eventos por segundo, medida: 65 lançamentos por segundo, com 100 caixas e 60 s, 4.027 lançamentos, 0 falhas no POST e p95 de 13,48 ms (`tests/carga/resultado/caixas-ingestao-acima-50.json`). O saldo consolidado fechou ao centavo, 479.580,42, 0 s depois do fim da carga, conforme a mensagem do commit `0c58088`. Consumo e consolidação acompanharam acima de 50/s. A escada de lojas (ver [Autoscaling](#autoscaling)) prova POSTs a até 200/s, sem conferência de saldo.
-- Verificação em ambiente limpo, em 18/12, no commit `967003a`: build sem cache, subida com volumes novos, roteiro de uso e testes em contêiner. Ver [Verificação em ambiente limpo](#verificação-em-ambiente-limpo).
+- Verificação em ambiente limpo, em 18/12, no commit `967003a`: build sem cache, subida com volumes novos, roteiro de uso e testes. Ver [Verificação em ambiente limpo](#verificação-em-ambiente-limpo).
 
 **Pendências**
 
@@ -145,13 +145,15 @@ Validação feita em 18/12, em máquina do zero, a partir de um `git clone` limp
    - `GET /admin/reconciliacao/2027-05-20` sem chave: 401. Com `X-Api-Key: chave-local-desafio`: `situacao` `ok`, com 200.00, 50.25 e 149.75 nos dois lados.
    - `POST /admin/dlq/reprocessar` sem chave: 401.
    - `/health/live` e `/health/ready` respondem 200 nas duas APIs. `/metrics` responde 200. Swagger responde 200 nas duas APIs. O painel responde 200.
-4. Testes dentro de um contêiner do SDK, sem cache local da imagem. No Git Bash, o comando foi:
+4. Testes: `dotnet test FluxoCaixa.slnx` na raiz de um git clone limpo do commit `967003a`, com o Docker ativo (Testcontainers e E2E). Resultado verificado pela revisão: 81 de 81 aprovados, saída 0. Por projeto: Lancamentos.Domain.Tests 14, Lancamentos.Application.Tests 2, Consolidado.Tests 5, Painel.Tests 19, Lancamentos.IntegrationTests 13, Consolidado.IntegrationTests 26 e E2E 2.
+
+Alternativa, em um contêiner do SDK. No Git Bash, o comando foi:
 
 ```bash
 MSYS_NO_PATHCONV=1 docker run --rm -v "<pasta-do-clone>":/src -w /src -v /var/run/docker.sock:/var/run/docker.sock -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal mcr.microsoft.com/dotnet/sdk:10.0 dotnet test FluxoCaixa.slnx
 ```
 
-Resultado no commit `967003a`, verificado pela revisão em clone limpo: 81 de 81 aprovados, saída 0. Por projeto: Lancamentos.Domain.Tests 14, Lancamentos.Application.Tests 2, Consolidado.Tests 5, Painel.Tests 19, Lancamentos.IntegrationTests 13, Consolidado.IntegrationTests 26 e E2E 2.
+Esse modo foi validado em 18/12, às 12h31, antes do E2E, com 32 testes. O projeto E2E precisa do `docker compose`, que não está no contêiner do SDK, e não foi verificado nesse modo.
 
 A variável `TESTCONTAINERS_HOST_OVERRIDE` é necessária no Docker Desktop. Em Linux, a hipótese é que funcione sem ela; isso não foi verificado.
 

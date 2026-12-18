@@ -286,6 +286,7 @@ Estes itens não fazem parte da entrega atual.
 - Desligar ou proteger o Swagger UI e a rota `/admin` em produção real, com autenticação.
 - Reconstrução da projeção do Consolidado a partir do histórico de eventos.
 - Cache distribuído para eliminar a divergência de até 5 s entre réplicas.
+- Teste de componente do painel (bUnit).
 - Executar a carga no CI.
 - Autenticação e autorização nos endpoints.
 - Mais de um lojista, com `LojistaId` no domínio, na projeção e nas chaves (ver ADR 0007).

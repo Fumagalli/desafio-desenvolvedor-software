@@ -106,7 +106,7 @@ Portas expostas no host, conforme `docker-compose.yml`. Os bancos PostgreSQL nã
 | RabbitMQ (AMQP) | `localhost:5672` | |
 | Painel do RabbitMQ | `http://localhost:15672` | usuário e senha `guest` |
 
-As credenciais são de desenvolvimento local e estão no `docker-compose.yml`.
+As credenciais são de desenvolvimento local e estão no `docker-compose.yml`. A rota de administração `POST /admin/dlq/reprocessar` exige o cabeçalho `X-Api-Key`. O valor vem da variável `ADMIN_API_KEY`, que entra no serviço como `Admin__ApiKey`, com o padrão `chave-local-desafio`, só para uso local. Sem chave configurada, a rota responde 401.
 
 Rodar a suíte rápida, de testes unitários e de integração, na raiz do repositório:
 

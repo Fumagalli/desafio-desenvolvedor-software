@@ -9,6 +9,11 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddInfraestrutura(builder.Configuration);
 builder.Services.AddProblemDetails();
+builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document, _, _) =>
+{
+    document.Info.Title = "Fluxo de Caixa - Consolidado";
+    return Task.CompletedTask;
+}));
 builder.Services.AddHealthChecks();
 
 const string PoliticaSaldos = "saldos";
@@ -34,9 +39,18 @@ app.UseRateLimiter();
 app.UseOutputCache();
 app.MapGet("/saldos/{data}", async (DateOnly data, ISaldoRepository repositorio, CancellationToken cancellationToken) =>
     Results.Ok(await repositorio.ObterAsync(data, cancellationToken) ?? SaldoDiario.SemMovimento(data)))
+    .WithSummary("Consulta o saldo consolidado do dia")
+    .WithDescription("Data no formato yyyy-MM-dd, por exemplo 2026-12-18. Dia sem lançamentos devolve saldo zero. A resposta fica em cache por 5 segundos.")
+    .Produces<SaldoDiario>()
+    .ProducesProblem(StatusCodes.Status400BadRequest)
+    .ProducesProblem(StatusCodes.Status429TooManyRequests)
     .RequireRateLimiting(PoliticaSaldos)
     .CacheOutput(PoliticaSaldos);
+app.MapOpenApi();
+app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "Consolidado v1"));
 app.MapHealthChecks("/health", new HealthCheckOptions { Predicate = _ => false });
 
 await app.Services.AplicarMigracoesAsync();
 await app.RunAsync();
+
+public partial class Program;

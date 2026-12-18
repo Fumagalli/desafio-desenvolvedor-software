@@ -1,5 +1,7 @@
+using System.Text.Json.Nodes;
 using Lancamentos.Application;
 using Lancamentos.Domain;
+using Microsoft.OpenApi;
 
 namespace Lancamentos.Api;
 
@@ -24,18 +26,51 @@ internal static class LancamentoEndpoints
             var comando = new RegistrarLancamentoCommand(request.Tipo, request.Valor, request.Data, request.Descricao);
             var lancamento = await handler.ExecutarAsync(comando, cancellationToken);
             return Results.Created($"/lancamentos/{lancamento.Id}", LancamentoResponse.De(lancamento));
-        });
+        })
+            .WithSummary("Registra um crédito ou débito")
+            .WithDescription("Tipo Credito ou Debito, valor positivo com até 2 casas, data yyyy-MM-dd e descrição opcional de até 200 caracteres.")
+            .Produces<LancamentoResponse>(StatusCodes.Status201Created)
+            .ProducesValidationProblem()
+            .AddOpenApiOperationTransformer((operation, _, _) =>
+            {
+                if (operation.RequestBody?.Content?.TryGetValue("application/json", out var conteudo) is true)
+                {
+                    conteudo.Example = JsonNode.Parse(
+                        """{ "tipo": "Credito", "valor": 150.75, "data": "2026-12-18", "descricao": "Venda no balcão" }""");
+                }
+
+                if (operation.Responses?["201"] is OpenApiResponse criado)
+                {
+                    criado.Headers = new Dictionary<string, IOpenApiHeader>
+                    {
+                        ["Location"] = new OpenApiHeader
+                        {
+                            Description = "Endereço do lançamento criado",
+                            Schema = new OpenApiSchema { Type = JsonSchemaType.String }
+                        }
+                    };
+                }
+
+                return Task.CompletedTask;
+            });
 
         grupo.MapGet("/{id:guid}", async (Guid id, ILancamentoRepository repositorio, CancellationToken cancellationToken) =>
             await repositorio.ObterPorIdAsync(id, cancellationToken) is { } lancamento
                 ? Results.Ok(LancamentoResponse.De(lancamento))
-                : Results.NotFound());
+                : Results.NotFound())
+            .WithSummary("Obtém um lançamento pelo id")
+            .Produces<LancamentoResponse>()
+            .Produces(StatusCodes.Status404NotFound);
 
         grupo.MapGet("/", async (DateOnly data, ILancamentoRepository repositorio, CancellationToken cancellationToken, int pagina = 1, int tamanho = 50) =>
         {
             var lancamentos = await repositorio.ListarPorDataAsync(
                 data, Math.Max(pagina, 1), Math.Clamp(tamanho, 1, TamanhoMaximoPagina), cancellationToken);
             return Results.Ok(lancamentos.Select(LancamentoResponse.De));
-        });
+        })
+            .WithSummary("Lista os lançamentos de uma data")
+            .WithDescription("Paginado: pagina começa em 1 e tamanho vai até 200. Exemplo: ?data=2026-12-18&pagina=1&tamanho=50.")
+            .Produces<IEnumerable<LancamentoResponse>>()
+            .ProducesProblem(StatusCodes.Status400BadRequest);
     }
 }

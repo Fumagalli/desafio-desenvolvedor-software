@@ -7,6 +7,11 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddInfraestrutura(builder.Configuration);
 builder.Services.AddProblemDetails();
+builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document, _, _) =>
+{
+    document.Info.Title = "Fluxo de Caixa - Lançamentos";
+    return Task.CompletedTask;
+}));
 builder.Services.AddHealthChecks();
 builder.Services.AddExceptionHandler<DomainExceptionHandler>();
 builder.Services.ConfigureHttpJsonOptions(options =>
@@ -17,7 +22,11 @@ var app = builder.Build();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.MapLancamentos();
+app.MapOpenApi();
+app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "Lançamentos v1"));
 app.MapHealthChecks("/health", new HealthCheckOptions { Predicate = _ => false });
 
 await app.Services.AplicarMigracoesAsync();
 await app.RunAsync();
+
+public partial class Program;

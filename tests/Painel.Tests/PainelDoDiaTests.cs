@@ -74,6 +74,26 @@ public class PainelDoDiaTests
         Assert.Empty(_painel.ResumoDaPagina);
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("abc")]
+    [InlineData("-5")]
+    public async Task Sem_total_valido_mostra_a_lista_sem_paginacao(string? cabecalho)
+    {
+        _servidor.Total = 120;
+        _servidor.CabecalhoDoTotal = () => cabecalho;
+
+        await _painel.SelecionarAsync(Hoje);
+
+        Assert.Equal(50, _painel.Lancamentos?.Count);
+        Assert.Equal(50, _painel.Total);
+        Assert.False(_painel.Paginado);
+        Assert.False(_painel.TemAnterior);
+        Assert.False(_painel.TemProxima);
+        Assert.Empty(_painel.ResumoDaPagina);
+    }
+
     [Fact]
     public async Task Navega_entre_as_paginas_e_desabilita_as_pontas()
     {
@@ -162,6 +182,7 @@ public class PainelDoDiaTests
         public bool Falhar { get; set; }
         public int Saldo { get; set; } = 10;
         public int Total { get; set; }
+        public Func<string?>? CabecalhoDoTotal { get; set; }
         public int UltimaPaginaPedida { get; private set; }
         public TaskCompletionSource? Reter { get; set; }
 
@@ -188,8 +209,10 @@ public class PainelDoDiaTests
                 Content = new StringContent(corpo, Encoding.UTF8, "application/json")
             };
 
-            if (!saldo)
-                resposta.Headers.Add("X-Total-Count", Total.ToString());
+            var total = CabecalhoDoTotal is null ? Total.ToString() : CabecalhoDoTotal();
+
+            if (!saldo && total is not null)
+                resposta.Headers.TryAddWithoutValidation("X-Total-Count", total);
 
             return resposta;
         }

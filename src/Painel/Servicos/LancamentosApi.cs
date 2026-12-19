@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net.Http.Json;
 
 namespace Painel.Servicos;
@@ -25,7 +26,7 @@ public sealed class LancamentosApi(HttpClient http)
             var resposta = await http.GetAsync(
                 $"{Base}/lancamentos?data={data:yyyy-MM-dd}&pagina={pagina}&tamanho={PaginaDeLancamentos.Tamanho}");
 
-            if (resposta.Headers.TryGetValues("X-Total-Count", out var valores) && int.TryParse(valores.First(), out var lido))
+            if (resposta.Headers.TryGetValues("X-Total-Count", out var valores) && int.TryParse(valores.First(), NumberStyles.None, CultureInfo.InvariantCulture, out var lido))
                 total = lido;
 
             return resposta;

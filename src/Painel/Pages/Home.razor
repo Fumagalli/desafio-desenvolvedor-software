@@ -57,7 +57,7 @@
     <p class="text-muted small text-end">atualizado há @Painel.SegundosDesdeOSaldo s</p>
 }
 
-<p class="text-muted small" aria-live="polite">@Painel.ResumoDaPagina</p>
+<p class="text-muted small" aria-live="polite" data-testid="resumo-paginacao">@Painel.ResumoDaPagina</p>
 
 @if (Painel.Carregando)
 {
@@ -93,8 +93,8 @@ else if (Painel.Lancamentos is not null)
 @if (Painel.Paginado)
 {
     <nav class="d-flex gap-2 justify-content-end mb-3" aria-label="Paginação dos lançamentos">
-        <button type="button" class="btn btn-outline-secondary" disabled="@(!Painel.TemAnterior)" @onclick="() => Painel.IrParaAsync(Painel.Pagina - 1)">Anterior</button>
-        <button type="button" class="btn btn-outline-secondary" disabled="@(!Painel.TemProxima)" @onclick="() => Painel.IrParaAsync(Painel.Pagina + 1)">Próxima</button>
+        <button type="button" class="btn btn-outline-secondary" data-testid="pagina-anterior" disabled="@(!Painel.TemAnterior)" @onclick="() => Painel.IrParaAsync(Painel.Pagina - 1)">Anterior</button>
+        <button type="button" class="btn btn-outline-secondary" data-testid="pagina-proxima" disabled="@(!Painel.TemProxima)" @onclick="() => Painel.IrParaAsync(Painel.Pagina + 1)">Próxima</button>
     </nav>
 }
 

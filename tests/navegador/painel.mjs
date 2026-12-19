@@ -40,8 +40,8 @@ const diaCheio = process.env.DIA_CHEIO;
 if (diaCheio) {
   await pagina.fill('#dia', diaCheio);
   await pagina.waitForTimeout(6000);
-  const status = async () => (await pagina.innerText('[aria-live=polite]')).trim();
-  const botao = (nome) => pagina.locator('nav[aria-label^=Pagina] button', { hasText: nome });
+  const status = async () => (await pagina.innerText('[data-testid=resumo-paginacao]')).trim();
+  const botao = (nome) => pagina.locator(nome === 'Anterior' ? '[data-testid=pagina-anterior]' : '[data-testid=pagina-proxima]');
   const primeira = await status();
   const anteriorDesabilitado = await botao('Anterior').isDisabled();
   await botao('Próxima').click();

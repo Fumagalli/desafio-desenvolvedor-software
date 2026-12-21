@@ -4,7 +4,7 @@
 
 ## Visão geral
 
-Um lojista registra créditos e débitos do dia a dia e consulta o saldo consolidado de cada dia.
+Este projeto foi feito para resolver um desafio técnico, com o objetivo de aprendizagem. Um lojista registra créditos e débitos do dia a dia e consulta o saldo consolidado de cada dia.
 
 O sistema é formado pelos serviços de **Lançamentos** e **Consolidado**. Cada um tem processo e banco de dados próprios. O registro de um lançamento não depende da disponibilidade do Consolidado: o lançamento é gravado e o evento correspondente fica registrado no outbox até ser publicado no RabbitMQ. O Consolidado consome esses eventos e mantém uma projeção do saldo por dia.
 

@@ -1,0 +1,41 @@
+{
+  "base": "http://localhost:8080",
+  "fuso": "Australia/Eucla",
+  "vespera": "2026-12-21",
+  "seguinte": "2026-12-22",
+  "iniciadoEm": "2026-12-21T15:07:02.047Z",
+  "verificacoes": [
+    {
+      "nome": "antes da meia-noite, a data padrão é a véspera",
+      "ok": true,
+      "detalhe": {
+        "data": "2026-12-21"
+      }
+    },
+    {
+      "nome": "depois da meia-noite, a data padrão muda sozinha",
+      "ok": true,
+      "detalhe": {
+        "data": "2026-12-22",
+        "lidoEm": "2026-12-21T15:15:03.267Z"
+      }
+    },
+    {
+      "nome": "data escolhida pelo usuário não muda na virada",
+      "ok": true,
+      "detalhe": {
+        "escolhida": "2026-12-18",
+        "data": "2026-12-18"
+      }
+    },
+    {
+      "nome": "formulário preenchido antes da virada envia a data que mostra",
+      "ok": true,
+      "detalhe": {
+        "status": 201,
+        "exibida": "2026-12-22",
+        "enviada": "2026-12-22"
+      }
+    }
+  ]
+}

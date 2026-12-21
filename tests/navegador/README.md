@@ -11,4 +11,8 @@ Uso, com a stack no ar:
 
 `DIA_CHEIO` é uma data com mais de 50 lançamentos (sem ela, a paginação não é verificada). `DIA_VAZIO` escolhe a data usada no lançamento de teste (padrão: dois dias atrás, dentro da janela). O resultado vai para `resultado/`. O script grava um lançamento de R$ 12,34 nessa data.
 
-A virada da meia-noite não é coberta aqui: o relógio simulado do Playwright não afeta o relógio do .NET no WebAssembly. Ela é coberta pelos testes unitários do painel.
+## Virada da meia-noite
+
+`meia-noite.mjs` confere a virada do dia sem simular relógio. Ele escolhe o fuso horário em que a meia-noite real está mais próxima, abre o painel nesse fuso e espera a virada, o que leva até uma hora. Confere quatro pontos: a data padrão antes da virada, a troca sozinha depois dela, a data escolhida pelo usuário mantida e o formulário preenchido antes da virada enviando a mesma data que mostra. O script grava um lançamento de R$ 1,23.
+
+    PAINEL_URL=http://localhost:8080 npm run meia-noite

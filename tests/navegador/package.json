@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "verificar": "node painel.mjs"
+    "verificar": "node painel.mjs",
+    "meia-noite": "node meia-noite.mjs"
   },
   "devDependencies": {
     "playwright": "1.63.0"

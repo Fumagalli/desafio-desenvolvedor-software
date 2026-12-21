@@ -3,8 +3,11 @@ import { writeFileSync } from 'node:fs';
 
 const base = process.env.PAINEL_URL ?? 'http://localhost:8080';
 const MARGEM_SEGUNDOS = 120;
+const simulado = process.env.RELOGIO === 'simulado';
+let deslocamento = 0;
+const agora = () => new Date(Date.now() + deslocamento);
 
-const partes = (fuso, instante = new Date()) => Object.fromEntries(
+const partes = (fuso, instante = agora()) => Object.fromEntries(
   new Intl.DateTimeFormat('en-CA', {
     timeZone: fuso, year: 'numeric', month: '2-digit', day: '2-digit',
     hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
@@ -23,16 +26,18 @@ const [escolhido] = Intl.supportedValuesOf('timeZone')
   .map((nome) => ({ nome, faltam: segundosAteMeiaNoite(nome) }))
   .filter(({ faltam }) => faltam >= MARGEM_SEGUNDOS)
   .sort((a, b) => a.faltam - b.faltam);
-const fuso = process.env.FUSO ?? escolhido.nome;
+const fuso = process.env.FUSO ?? (simulado ? 'America/Sao_Paulo' : escolhido.nome);
+if (simulado) deslocamento = (segundosAteMeiaNoite(fuso) - 20) * 1000;
 const vespera = dataEm(fuso);
-const seguinte = dataEm(fuso, new Date(Date.now() + segundosAteMeiaNoite(fuso) * 1000 + 1000));
-const dataManual = dataEm(fuso, new Date(Date.now() - 3 * 86400000));
+const seguinte = dataEm(fuso, new Date(agora().getTime() + segundosAteMeiaNoite(fuso) * 1000 + 1000));
+const dataManual = dataEm(fuso, new Date(agora().getTime() - 3 * 86400000));
 
-const resultado = { base, fuso, vespera, seguinte, iniciadoEm: new Date().toISOString(), verificacoes: [] };
+const resultado = { base, relogio: simulado ? 'simulado' : 'real', fuso, vespera, seguinte, iniciadoEm: new Date().toISOString(), verificacoes: [] };
 const registrar = (nome, ok, detalhe) => resultado.verificacoes.push({ nome, ok, detalhe });
 
 const navegador = await chromium.launch();
 const contexto = await navegador.newContext({ timezoneId: fuso });
+if (simulado) await contexto.clock.install({ time: agora() });
 const intocada = await contexto.newPage();
 const comEscolha = await contexto.newPage();
 const preenchida = await contexto.newPage();
@@ -54,7 +59,7 @@ while (dataEm(fuso) === vespera) await intocada.waitForTimeout(500);
 await intocada.waitForTimeout(3000);
 
 const depois = await intocada.inputValue('#data');
-registrar('depois da meia-noite, a data padrão muda sozinha', depois === seguinte, { data: depois, lidoEm: new Date().toISOString() });
+registrar('depois da meia-noite, a data padrão muda sozinha', depois === seguinte, { data: depois, lidoEm: agora().toISOString() });
 
 const mantida = await comEscolha.inputValue('#data');
 registrar('data escolhida pelo usuário não muda na virada', mantida === dataManual, { escolhida: dataManual, data: mantida });

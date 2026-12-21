@@ -45,6 +45,8 @@
 
     protected override void OnInitialized() => _novo = new(Relogio);
 
+    public void Redesenhar() => StateHasChanged();
+
     private async Task RegistrarAsync()
     {
         _enviando = true;

@@ -11,7 +11,7 @@
 
 <Infraestrutura />
 
-<FormularioLancamento Registrado="AoRegistrarAsync" />
+<FormularioLancamento @ref="_formulario" Registrado="AoRegistrarAsync" />
 
 <div class="d-flex gap-2 align-items-end mb-3">
     <div>
@@ -104,6 +104,7 @@ else if (Painel.Lancamentos is not null)
     private readonly PeriodicTimer _timer = new(TimeSpan.FromSeconds(1));
     private Task _ciclo = Task.CompletedTask;
     private SaudeApis? _saude;
+    private FormularioLancamento? _formulario;
     private DateOnly _data = DateOnly.FromDateTime(DateTime.Today);
 
     protected override void OnInitialized() => _ciclo = RodarAsync();
@@ -117,6 +118,7 @@ else if (Painel.Lancamentos is not null)
             if (Painel.Vencido)
                 await Painel.AtualizarAsync();
 
+            _formulario?.Redesenhar();
             StateHasChanged();
         }
     }

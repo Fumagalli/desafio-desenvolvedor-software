@@ -86,7 +86,7 @@ Se o Consolidado estiver fora do ar, as mensagens permanecem na fila e o registr
 
 É coreografia orientada a eventos, sem orquestrador. O Lançamentos publica o fato `LancamentoRegistrado` e o Consolidado reage sozinho: nenhum dos dois conhece o outro, só o evento.
 
-Não é saga. A transação de negócio termina num único serviço: o lançamento e o evento são gravados juntos pelo outbox, e o 201 significa registrado. O Consolidado não recusa por regra de negócio, porque é projeção de leitura e o saldo pode ser negativo (`SaldoDiario.Saldo` é a diferença entre créditos e débitos, sem validação). Ele só rejeita evento malformado, como valor não positivo ou tipo desconhecido, que não sai do Lançamentos com a validação atual. Falha técnica é tratada com retentativa, fila de erro e reprocessamento, ou seja, consistência eventual. Não há compensação automática: o estorno, previsto em melhorias futuras, seria um novo lançamento, decisão de negócio.
+Não é saga. A transação de negócio termina num único serviço: o lançamento e o evento são gravados juntos pelo outbox, e o 201 significa registrado. O Consolidado não recusa por regra de negócio, porque é projeção de leitura e o saldo pode ser negativo (`SaldoDiario.Saldo` é a diferença entre créditos e débitos, sem validação). Ele só rejeita evento malformado, como valor não positivo ou tipo desconhecido, que não sai do Lançamentos com a validação atual. Falha técnica é tratada com retentativa, fila de erro e reprocessamento, ou seja, consistência eventual. Não há compensação automática: o estorno (`POST /lancamentos/{id}/estorno`) é um novo lançamento, pedido por quem usa a API, e não uma reação do sistema a uma falha.
 
 Viraria saga quando uma regra envolvesse outro serviço que pode dizer "não", como limite de crédito num serviço separado ou emissão de NFC-e rejeitável pela SEFAZ. O lançamento ficaria pendente, e uma recusa dispararia compensações, coreografadas ou orquestradas; o MassTransit oferece máquinas de estado para isso. Nesta versão, nenhum desses casos existe.
 
@@ -142,7 +142,7 @@ docker compose --profile carga run --rm k6
 
 O smoke do CI, `tests/carga/smoke-ci.js`, roda 30 s com 20 req/s de leitura e 5 lançamentos/s, com limiares folgados, como sinal de regressão e não como medição de capacidade. Executado localmente em 18/12, contra o commit `967003a`: 750 requisições a 25/s, 0 falhas, p95 de 13,57 ms, com os dois limiares aprovados e os checks de 201 e 200 em 100%. O job do Actions não foi verificado.
 
-Verificação de fechamento, em 18/12, numa stack subida do zero (clone limpo, `build --no-cache --pull`) no commit `1d4bbd1`, cujo código difere do publicado só no acento de uma mensagem: o teste dos caixas (`tests/carga/caixas.js`, 20 caixas por 60 s) fez 1791 requisições, sem falha, com p95 de 5,85 ms em todas as requisições e de 7,13 ms no lançamento, e o saldo consolidado do dia bateu com a soma dos lançamentos aceitos (créditos 182.250,83 e débitos 120.133,55); resumo em `tests/carga/resultado/caixas-fechamento-1d4bbd1.json`. O painel foi verificado com Playwright (`tests/navegador/`): teto recusado sem enviar, `origem` "painel" no POST e descrição com HTML exibida como texto, sem execução; saída em `tests/navegador/resultado/`. A virada da meia-noite é coberta só pelos testes unitários.
+Verificação de fechamento, em 18/12, numa stack subida do zero (clone limpo, `build --no-cache --pull`) no commit `1d4bbd1`, cujo código difere do publicado só no acento de uma mensagem: o teste dos caixas (`tests/carga/caixas.js`, 20 caixas por 60 s) fez 1791 requisições, sem falha, com p95 de 5,85 ms em todas as requisições e de 7,13 ms no lançamento, e o saldo consolidado do dia bateu com a soma dos lançamentos aceitos (créditos 182.250,83 e débitos 120.133,55); resumo em `tests/carga/resultado/caixas-fechamento-1d4bbd1.json`. O painel foi verificado com Playwright (`tests/navegador/`): teto recusado sem enviar, `origem` "painel" no POST e descrição com HTML exibida como texto, sem execução; saída em `tests/navegador/resultado/`. A virada da meia-noite foi verificada em 21/12 no navegador, sem simular relógio, em fusos onde ela aconteceu durante o teste (`tests/navegador/meia-noite.mjs`). A primeira execução achou um defeito: o campo de data continuava no dia anterior, e o lançamento saía com o dia novo. Depois da correção, as quatro verificações passaram; as duas saídas estão em `tests/navegador/resultado/`.
 
 ## Verificação em ambiente limpo
 
@@ -194,7 +194,7 @@ curl -i -X POST http://localhost:8081/lancamentos \
   -d '{"tipo":"Debito","valor":50.25,"data":"2026-12-17"}'
 ```
 
-Resposta esperada em ambos: `201 Created`, com o cabeçalho `Location: /lancamentos/{id}` e o corpo `{"id", "tipo", "valor", "data", "descricao", "origem", "criadoEm"}`.
+Resposta esperada em ambos: `201 Created`, com o cabeçalho `Location: /lancamentos/{id}` e o corpo `{"id", "tipo", "valor", "data", "descricao", "origem", "criadoEm", "estornoDe"}`. `estornoDe` é nulo em lançamento comum.
 
 Valor inválido, por exemplo negativo, responde `400` com ProblemDetails:
 
@@ -212,6 +212,14 @@ curl -i -X POST http://localhost:8081/lancamentos \
   -H "Idempotency-Key: a1" \
   -d '{"tipo":"Credito","valor":10,"data":"2026-12-17"}'
 ```
+
+Estornar um lançamento, sem corpo, com o `id` devolvido no registro:
+
+```bash
+curl -i -X POST http://localhost:8081/lancamentos/{id}/estorno
+```
+
+O estorno é um lançamento novo, de tipo oposto, com o mesmo valor e a mesma data do original, que não muda. A primeira chamada responde `201`; repetir responde `200` com o mesmo estorno, sem criar outro. Lançamento inexistente responde `404`, e estornar um estorno responde `422`. O saldo volta ao valor anterior, mas os totais de crédito e de débito do dia passam a incluir os dois lançamentos. As regras e os motivos estão na [ADR 0010](docs/adr/0010-correcao-de-lancamentos-e-dias-passados.md).
 
 A chave é gravada na tabela `chaves_idempotencia`, na mesma transação do lançamento e da publicação no outbox. O teste de concorrência em `tests/Lancamentos.IntegrationTests/IdempotenciaTests.cs` envia 20 requisições simultâneas com a mesma chave e confere que criam um lançamento e um evento. As chaves não expiram. Na verificação de 18/12, no commit `967003a`, o roteiro usou a chave `a1`: 201, 201 no reenvio com o mesmo corpo, e 422 com corpo diferente (ver [Verificação em ambiente limpo](#verificação-em-ambiente-limpo)).
 
@@ -561,7 +569,7 @@ Estes itens não fazem parte da entrega atual.
 - Política de retenção ou arquivamento da tabela de mensagens processadas (ver ADR 0008).
 - Versionamento da API.
 - Expiração das chaves de `Idempotency-Key`: hoje não expiram, e a tabela `chaves_idempotencia` cresce com cada chave usada.
-- Estorno por lançamento inverso: um estorno é um novo lançamento de sinal oposto, que preserva o histórico em vez de alterar o original.
+- Estorno pelo painel: a rota existe só na API; o painel mostra o estorno na lista, mas não tem botão para estornar.
 - Saldo acumulado entre dias: hoje o saldo é por dia. Um saldo acumulado exige a soma dos saldos anteriores ou uma projeção contínua.
-- Paginação por cursor: hoje a listagem usa `Skip` e `Take` (`src/Lancamentos.Infrastructure/Adaptadores.cs`, linhas 19 e 20). Com cursor, por exemplo keyset no `id` UUID v7, a página seguinte não depende do deslocamento.
+- Paginação por cursor: hoje a listagem usa `Skip` e `Take` (`src/Lancamentos.Infrastructure/Adaptadores.cs`, em `ListarPorDataAsync`). Com cursor, por exemplo keyset no `id` UUID v7, a página seguinte não depende do deslocamento.
 - Versão do contrato do evento: o evento `LancamentoRegistrado` (`src/FluxoCaixa.Contracts/LancamentoRegistrado.cs`) não tem campo de versão. Evolução aditiva, com campos novos opcionais, mantém compatibilidade com consumidores antigos.

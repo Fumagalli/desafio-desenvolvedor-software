@@ -49,7 +49,7 @@ Evidências de execução ponta a ponta foram medidas em 18/12 às 11h15, salvo 
 | "Criação de rotinas de Testes" | Testes unitários e de integração dos dois serviços aprovados | `dotnet test` (18/12); tests/ | atendido |
 | "Utilização de Boas práticas de engenharia de software (como Clean Code, SOLID e Design Patterns)" | Mesmo tratamento dos requisitos de Papel e Objetivo acima | docs/adr/; src/ | atendido |
 | "Arquivo Readme contendo os passos detalhados para rodar a aplicação localmente, seus pré-requisitos e seu modo de funcionamento" | README com pré-requisitos, comandos executados, portas, exemplos e descrição do funcionamento | README.md, seção Verificação em ambiente limpo (18/12, 12h31) | atendido |
-| "Disponibilizar o código-fonte em um repositório público no GitHub" | Repositório em https://github.com/Fumagalli/desafio-desenvolvedor-software, privado por decisão do autor; o acesso foi concedido ao avaliador. O enunciado pede repositório público, e essa publicação não foi feita | remote `origin` configurado; URL acima | em andamento |
+| "Disponibilizar o código-fonte em um repositório público no GitHub" | Repositório em https://github.com/Fumagalli/desafio-desenvolvedor-software, público desde 21/12 | `git -c credential.helper= ls-remote https://github.com/Fumagalli/desafio-desenvolvedor-software.git` -> respondeu sem credencial em 21/12, com a main em cf63f4b | atendido |
 
 ## Requisitos Opcionais
 

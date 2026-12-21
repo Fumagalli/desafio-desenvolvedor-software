@@ -25,11 +25,11 @@ Decisões técnicas e seus motivos estão em [docs/adr/](docs/adr/). Os requisit
 - Swagger UI das duas APIs responde 200 no compose (commit `08bfabf`).
 - Ingestão acima de 50 eventos por segundo, medida: 65 lançamentos por segundo, com 100 caixas e 60 s, 4.027 lançamentos, 0 falhas no POST e p95 de 13,48 ms (`tests/carga/resultado/caixas-ingestao-acima-50.json`). O saldo consolidado fechou ao centavo, 479.580,42, 0 s depois do fim da carga, conforme a mensagem do commit `0c58088`. Consumo e consolidação acompanharam acima de 50/s. A escada de lojas (ver [Autoscaling](#autoscaling)) prova POSTs a até 200/s, sem conferência de saldo.
 - Verificação em ambiente limpo, em 18/12, no commit `967003a`: build sem cache, subida com volumes novos, roteiro de uso e testes. Ver [Verificação em ambiente limpo](#verificação-em-ambiente-limpo).
+- Repositório público em https://github.com/Fumagalli/desafio-desenvolvedor-software, com leitura sem credencial conferida em 21/12.
 
 **Pendências**
 
 - Workflow de CI incluído (`.github/workflows/ci.yml`); execução no Actions não verificada.
-- Repositório público: em andamento. O repositório está em https://github.com/Fumagalli/desafio-desenvolvedor-software, privado por decisão do autor; o acesso foi concedido ao avaliador. O enunciado pede repositório público, e essa publicação não foi feita.
 
 **Entregas adicionais**
 

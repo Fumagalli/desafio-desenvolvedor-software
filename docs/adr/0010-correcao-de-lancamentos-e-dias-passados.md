@@ -16,7 +16,7 @@ O consolidado é uma projeção: cada evento `LancamentoRegistrado` atualiza o s
   - O estorno tem o tipo oposto, o mesmo valor e a mesma data do original, para corrigir o saldo do dia em que o erro aconteceu.
   - A janela de 365 dias não vale para o estorno: o original já foi aceito, e um lançamento antigo precisa poder ser corrigido.
   - Cada lançamento é estornado uma só vez, garantido por índice único em `EstornoDe`. Repetir a chamada devolve o estorno existente.
-  - Um estorno não pode ser estornado. Para desfazer um estorno indevido, registra-se um lançamento novo.
+  - Um estorno não pode ser estornado. Para desfazer um estorno indevido, registra-se um lançamento novo. Limite: se a data do original tiver mais de 365 dias, o registro novo é recusado com 400, e o estorno indevido não pode ser desfeito pela API.
   - O estorno chega ao Consolidado como um `LancamentoRegistrado` comum, sem mudança no contrato do evento.
 
 ## Alternativas descartadas nesta ADR

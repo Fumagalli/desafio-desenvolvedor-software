@@ -55,7 +55,7 @@ public sealed class LancamentosDbContext(DbContextOptions<LancamentosDbContext> 
         lancamento.Property(x => x.CriadoEm);
         lancamento.Property(x => x.Origem).HasMaxLength(Lancamento.TamanhoMaximoOrigem);
         lancamento.Property(x => x.EstornoDe);
-        lancamento.HasIndex(x => x.EstornoDe).IsUnique().HasDatabaseName(IndiceDoEstorno);
+        lancamento.HasIndex(x => x.EstornoDe).IsUnique().HasFilter("\"EstornoDe\" IS NOT NULL").HasDatabaseName(IndiceDoEstorno);
         lancamento.Ignore(x => x.ValorComSinal);
         lancamento.HasIndex(x => new { x.Data, x.Id });
 

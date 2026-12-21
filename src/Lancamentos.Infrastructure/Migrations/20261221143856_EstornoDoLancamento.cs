@@ -21,7 +21,8 @@ namespace Lancamentos.Infrastructure.Migrations
                 name: "ix_lancamentos_estorno_de",
                 table: "lancamentos",
                 column: "EstornoDe",
-                unique: true);
+                unique: true,
+                filter: "\"EstornoDe\" IS NOT NULL");
         }
 
         /// <inheritdoc />

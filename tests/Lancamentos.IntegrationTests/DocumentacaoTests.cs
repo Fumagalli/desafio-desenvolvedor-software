@@ -1,3 +1,4 @@
+using System.Net.Http.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Testcontainers.PostgreSql;
@@ -51,11 +52,22 @@ public sealed class DocumentacaoTests : IAsyncLifetime
     {
         await using var fabrica = new WebApplicationFactory<Program>().WithWebHostBuilder(builder => builder
             .UseSetting("ConnectionStrings:Lancamentos", _postgres.GetConnectionString())
-            .UseSetting("LimiteDeLancamentos:PorSegundo", "2"));
+            .UseSetting("LimiteDeLancamentos:PorSegundo", "1"));
         using var cliente = fabrica.CreateClient();
+        var hoje = DateOnly.FromDateTime(DateTime.UtcNow).ToString("yyyy-MM-dd");
+        var codigos = new List<System.Net.HttpStatusCode>();
 
-        var respostas = await Task.WhenAll(Enumerable.Range(0, 10).Select(_ => cliente.PostAsync($"/lancamentos/{Guid.NewGuid()}/estorno", null)));
+        for (var tentativa = 0; tentativa < 5 && !codigos.Contains(System.Net.HttpStatusCode.TooManyRequests); tentativa++)
+        {
+            using var registro = await cliente.PostAsJsonAsync("/lancamentos", new { tipo = "Credito", valor = 1m, data = hoje });
+            using var estorno = await cliente.PostAsync($"/lancamentos/{Guid.NewGuid()}/estorno", null);
 
-        Assert.Contains(respostas, r => r.StatusCode == System.Net.HttpStatusCode.TooManyRequests);
+            if (registro.StatusCode == System.Net.HttpStatusCode.Created)
+                codigos.Add(estorno.StatusCode);
+
+            await Task.Delay(TimeSpan.FromSeconds(1.1));
+        }
+
+        Assert.Contains(System.Net.HttpStatusCode.TooManyRequests, codigos);
     }
 }

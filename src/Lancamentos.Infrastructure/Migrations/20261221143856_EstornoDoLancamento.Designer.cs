@@ -80,7 +80,8 @@ namespace Lancamentos.Infrastructure.Migrations
 
                     b.HasIndex("EstornoDe")
                         .IsUnique()
-                        .HasDatabaseName("ix_lancamentos_estorno_de");
+                        .HasDatabaseName("ix_lancamentos_estorno_de")
+                        .HasFilter("\"EstornoDe\" IS NOT NULL");
 
                     b.HasIndex("Data", "Id");
 

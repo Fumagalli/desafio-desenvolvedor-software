@@ -1,4 +1,9 @@
 using System.Net;
+using FluxoCaixa.Contracts;
+using Lancamentos.Application;
+using Lancamentos.Domain;
+using Lancamentos.Infrastructure;
+using Microsoft.Extensions.DependencyInjection;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
@@ -114,6 +119,21 @@ public sealed class EstornoTests : IAsyncLifetime
         Assert.Equal("application/problem+json", resposta.Content.Headers.ContentType!.MediaType);
         Assert.Equal(422, problema.GetProperty("status").GetInt32());
         Assert.Equal(2, await ContarAsync());
+    }
+
+    [Fact]
+    public async Task Indice_unico_recusa_o_segundo_estorno_do_mesmo_lancamento()
+    {
+        var original = Lancamento.Registrar(TipoLancamento.Credito, 9m, DateOnly.FromDateTime(DateTime.UtcNow), null, DateTimeOffset.UtcNow);
+        await using var escopo = _fabrica.Services.CreateAsyncScope();
+        var contexto = escopo.ServiceProvider.GetRequiredService<LancamentosDbContext>();
+        contexto.Lancamentos.Add(original);
+        contexto.Lancamentos.Add(Lancamento.Estornar(original, DateTimeOffset.UtcNow));
+        await contexto.SalvarAsync(CancellationToken.None);
+
+        contexto.Lancamentos.Add(Lancamento.Estornar(original, DateTimeOffset.UtcNow));
+
+        await Assert.ThrowsAsync<EstornoDuplicadoException>(() => contexto.SalvarAsync(CancellationToken.None));
     }
 
     private async Task<Guid> CriarAsync(string tipo, decimal valor)

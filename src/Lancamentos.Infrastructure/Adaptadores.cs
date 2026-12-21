@@ -24,6 +24,9 @@ internal sealed class LancamentoRepository(LancamentosDbContext contexto) : ILan
         return new TotaisDoDia(data, porTipo.GetValueOrDefault(TipoLancamento.Credito), porTipo.GetValueOrDefault(TipoLancamento.Debito));
     }
 
+    public Task<Lancamento?> ObterEstornoDeAsync(Guid original, CancellationToken cancellationToken) =>
+        contexto.Lancamentos.AsNoTracking().SingleOrDefaultAsync(x => x.EstornoDe == original, cancellationToken);
+
     public Task<int> ContarPorDataAsync(DateOnly data, CancellationToken cancellationToken) =>
         contexto.Lancamentos.CountAsync(x => x.Data == data, cancellationToken);
 

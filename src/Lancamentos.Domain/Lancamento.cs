@@ -12,9 +12,10 @@ public sealed partial class Lancamento
     public const int DiasRetroativosMaximos = 365;
     public const int DiasFuturosMaximos = 1;
 
-    private Lancamento(Guid id, TipoLancamento tipo, decimal valor, DateOnly data, string? descricao, DateTimeOffset criadoEm, string? origem)
+    private Lancamento(Guid id, TipoLancamento tipo, decimal valor, DateOnly data, string? descricao, DateTimeOffset criadoEm, string? origem, Guid? estornoDe = null)
     {
         Origem = origem;
+        EstornoDe = estornoDe;
         Id = id;
         Tipo = tipo;
         Valor = valor;
@@ -30,6 +31,7 @@ public sealed partial class Lancamento
     public string? Descricao { get; }
     public DateTimeOffset CriadoEm { get; }
     public string? Origem { get; }
+    public Guid? EstornoDe { get; }
     public decimal ValorComSinal => Tipo == TipoLancamento.Debito ? -Valor : Valor;
 
     public static Lancamento Registrar(
@@ -63,6 +65,17 @@ public sealed partial class Lancamento
             throw new DomainException("origem", $"Origem deve ter até {TamanhoMaximoOrigem} caracteres: letras minúsculas sem acento, dígitos e hífen, sem começar por hífen.");
 
         return new Lancamento(Guid.CreateVersion7(), tipo, valor + 0.00m, data, descricaoNormalizada, criadoEm, canal);
+    }
+
+    public static Lancamento Estornar(Lancamento original, DateTimeOffset criadoEm)
+    {
+        if (original.EstornoDe is not null)
+            throw new EstornoInvalidoException("Um estorno não pode ser estornado.");
+
+        var oposto = original.Tipo == TipoLancamento.Credito ? TipoLancamento.Debito : TipoLancamento.Credito;
+
+        return new Lancamento(
+            Guid.CreateVersion7(), oposto, original.Valor, original.Data, $"Estorno do lançamento {original.Id}", criadoEm, null, original.Id);
     }
 
     [GeneratedRegex(@"^[a-z0-9][a-z0-9-]{0,49}\z")]

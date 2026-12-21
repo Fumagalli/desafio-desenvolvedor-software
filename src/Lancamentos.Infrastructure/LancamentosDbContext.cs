@@ -12,6 +12,7 @@ public sealed class LancamentosDbContext(DbContextOptions<LancamentosDbContext> 
     public DbSet<Lancamento> Lancamentos => Set<Lancamento>();
 
     private const string RestricaoChaveIdempotencia = "pk_chaves_idempotencia";
+    private const string IndiceDoEstorno = "ix_lancamentos_estorno_de";
 
     public DbSet<ChaveIdempotencia> ChavesIdempotencia => Set<ChaveIdempotencia>();
 
@@ -30,6 +31,15 @@ public sealed class LancamentosDbContext(DbContextOptions<LancamentosDbContext> 
             ChangeTracker.Clear();
             throw new ChaveIdempotenciaDuplicadaException(erro);
         }
+        catch (DbUpdateException erro) when (erro.InnerException is PostgresException
+        {
+            SqlState: PostgresErrorCodes.UniqueViolation,
+            ConstraintName: IndiceDoEstorno
+        })
+        {
+            ChangeTracker.Clear();
+            throw new EstornoDuplicadoException(erro);
+        }
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -44,6 +54,8 @@ public sealed class LancamentosDbContext(DbContextOptions<LancamentosDbContext> 
         lancamento.Property(x => x.Descricao).HasMaxLength(Lancamento.TamanhoMaximoDescricao);
         lancamento.Property(x => x.CriadoEm);
         lancamento.Property(x => x.Origem).HasMaxLength(Lancamento.TamanhoMaximoOrigem);
+        lancamento.Property(x => x.EstornoDe);
+        lancamento.HasIndex(x => x.EstornoDe).IsUnique().HasDatabaseName(IndiceDoEstorno);
         lancamento.Ignore(x => x.ValorComSinal);
         lancamento.HasIndex(x => new { x.Data, x.Id });
 

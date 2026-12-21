@@ -43,6 +43,28 @@ public sealed class FluxoDeCaixaTests(StackFixture stack) : IClassFixture<StackF
         await AguardarSaldoAsync(new SaldoDoDia(80m, 0m, 80m), dia);
     }
 
+    [Fact]
+    public async Task Estorno_devolve_o_saldo_do_dia_ao_valor_anterior_e_a_reconciliacao_fecha()
+    {
+        var dia = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-18);
+
+        await RegistrarAsync("Credito", 100m, dia);
+        var idDoCredito = await RegistrarAsync("Credito", 60m, dia);
+        await AguardarSaldoAsync(new SaldoDoDia(160m, 0m, 160m), dia);
+
+        using (var estorno = await stack.Lancamentos.PostAsync($"lancamentos/{idDoCredito}/estorno", null))
+        {
+            Assert.Equal(HttpStatusCode.Created, estorno.StatusCode);
+            var corpo = await estorno.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+            Assert.Equal("Debito", corpo.GetProperty("tipo").GetString());
+        }
+
+        var esperado = new SaldoDoDia(160m, 60m, 100m);
+        await AguardarSaldoAsync(esperado, dia);
+
+        Assert.Equal(new Reconciliacao("ok", esperado, esperado), await ReconciliarAsync(dia));
+    }
+
     private async Task<Reconciliacao?> ReconciliarAsync(DateOnly dia)
     {
         var chave = Environment.GetEnvironmentVariable("ADMIN_API_KEY");
@@ -54,10 +76,11 @@ public sealed class FluxoDeCaixaTests(StackFixture stack) : IClassFixture<StackF
         return await resposta.Content.ReadFromJsonAsync<Reconciliacao>();
     }
 
-    private async Task RegistrarAsync(string tipo, decimal valor, DateOnly data)
+    private async Task<Guid> RegistrarAsync(string tipo, decimal valor, DateOnly data)
     {
         using var resposta = await stack.Lancamentos.PostAsJsonAsync("lancamentos", new { tipo, valor, data });
         Assert.Equal(HttpStatusCode.Created, resposta.StatusCode);
+        return (await resposta.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("id").GetGuid();
     }
 
     private async Task AguardarSaldoAsync(SaldoDoDia esperado, DateOnly dia)

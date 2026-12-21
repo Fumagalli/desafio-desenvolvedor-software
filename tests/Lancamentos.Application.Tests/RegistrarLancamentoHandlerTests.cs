@@ -43,6 +43,9 @@ public class RegistrarLancamentoHandlerTests
         public Task<Lancamento?> ObterPorIdAsync(Guid id, CancellationToken cancellationToken) =>
             Task.FromResult<Lancamento?>(null);
 
+        public Task<Lancamento?> ObterEstornoDeAsync(Guid original, CancellationToken cancellationToken) =>
+            Task.FromResult<Lancamento?>(null);
+
         public Task<int> ContarPorDataAsync(DateOnly data, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 

@@ -10,10 +10,10 @@ namespace Lancamentos.Api;
 
 public sealed record RegistrarLancamentoRequest(TipoLancamento Tipo, decimal Valor, DateOnly Data, string? Descricao, string? Origem = null);
 
-public sealed record LancamentoResponse(Guid Id, TipoLancamento Tipo, decimal Valor, DateOnly Data, string? Descricao, DateTimeOffset CriadoEm, string? Origem)
+public sealed record LancamentoResponse(Guid Id, TipoLancamento Tipo, decimal Valor, DateOnly Data, string? Descricao, DateTimeOffset CriadoEm, string? Origem, Guid? EstornoDe)
 {
     public static LancamentoResponse De(Lancamento lancamento) => new(
-        lancamento.Id, lancamento.Tipo, lancamento.Valor, lancamento.Data, lancamento.Descricao, lancamento.CriadoEm, lancamento.Origem);
+        lancamento.Id, lancamento.Tipo, lancamento.Valor, lancamento.Data, lancamento.Descricao, lancamento.CriadoEm, lancamento.Origem, lancamento.EstornoDe);
 }
 
 internal static class LancamentoEndpoints
@@ -71,6 +71,23 @@ internal static class LancamentoEndpoints
 
                 return Task.CompletedTask;
             });
+
+        grupo.MapPost("/{id:guid}/estorno", async (Guid id, EstornarLancamentoHandler handler, CancellationToken cancellationToken) =>
+        {
+            var resultado = await handler.ExecutarAsync(id, cancellationToken);
+            var corpo = LancamentoResponse.De(resultado.Estorno);
+            return resultado.Criado
+                ? Results.Created($"/lancamentos/{resultado.Estorno.Id}", corpo)
+                : Results.Ok(corpo);
+        })
+            .WithSummary("Estorna um lançamento")
+            .WithDescription("Sem corpo. Cria um lançamento de tipo oposto, com o mesmo valor e a mesma data do original, que permanece inalterado. A janela de 365 dias não se aplica. Cada lançamento é estornado uma só vez: a repetição devolve 200 com o mesmo estorno, sem novo evento. Estornar um estorno devolve 422.")
+            .Produces<LancamentoResponse>(StatusCodes.Status201Created)
+            .Produces<LancamentoResponse>(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
+            .RequireRateLimiting(PoliticaDeRegistro);
 
         grupo.MapGet("/totais", async (DateOnly data, ILancamentoRepository repositorio, CancellationToken cancellationToken) =>
             Results.Ok(await repositorio.TotalizarAsync(data, cancellationToken)))

@@ -8,6 +8,7 @@ public interface ILancamentoRepository
     void Adicionar(Lancamento lancamento);
     Task<Lancamento?> ObterPorIdAsync(Guid id, CancellationToken cancellationToken);
     Task<TotaisDoDia> TotalizarAsync(DateOnly data, CancellationToken cancellationToken);
+    Task<Lancamento?> ObterEstornoDeAsync(Guid original, CancellationToken cancellationToken);
     Task<int> ContarPorDataAsync(DateOnly data, CancellationToken cancellationToken);
     Task<IReadOnlyList<Lancamento>> ListarPorDataAsync(DateOnly data, int pagina, int tamanho, CancellationToken cancellationToken);
 }

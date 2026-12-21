@@ -14,6 +14,18 @@ internal sealed class DomainExceptionHandler : IExceptionHandler
             return true;
         }
 
+        if (exception is LancamentoNaoEncontradoException)
+        {
+            await Results.Problem(exception.Message, statusCode: StatusCodes.Status404NotFound).ExecuteAsync(httpContext);
+            return true;
+        }
+
+        if (exception is EstornoInvalidoException)
+        {
+            await Results.Problem(exception.Message, statusCode: StatusCodes.Status422UnprocessableEntity).ExecuteAsync(httpContext);
+            return true;
+        }
+
         if (exception is not DomainException erro)
             return false;
 

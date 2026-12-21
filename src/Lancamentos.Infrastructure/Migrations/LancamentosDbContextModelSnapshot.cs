@@ -57,6 +57,9 @@ namespace Lancamentos.Infrastructure.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<Guid?>("EstornoDe")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Origem")
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
@@ -71,6 +74,10 @@ namespace Lancamentos.Infrastructure.Migrations
                         .HasColumnType("numeric(18,2)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("EstornoDe")
+                        .IsUnique()
+                        .HasDatabaseName("ix_lancamentos_estorno_de");
 
                     b.HasIndex("Data", "Id");
 

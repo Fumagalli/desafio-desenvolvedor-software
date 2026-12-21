@@ -4,7 +4,7 @@ Registro de hipóteses de risco levantadas no projeto, com a verificação feita
 
 Resultados possíveis: **descartada** (a verificação mostrou que não se aplica), **confirmada e corrigida** (existia, foi corrigida e a correção tem evidência) ou **aberta** (ainda não verificada).
 
-Verificações feitas em 18/12. As citações de código são do commit `139736e`; os arquivos de código e de infraestrutura citados não mudaram depois dele.
+Verificações feitas em 18/12. As citações de código com número de linha são do commit `139736e`; parte dos arquivos mudou depois dele.
 
 ---
 
@@ -62,7 +62,7 @@ Verificações feitas em 18/12. As citações de código são do commit `139736e
 - **Como foi verificado:**
   - As mensagens de erro do domínio são texto fixo, sem eco da entrada do usuário (`src/Lancamentos.Domain/Lancamento.cs`, no commit `139736e`). Por elas, o texto do usuário não entra na resposta.
   - A descrição é texto livre. Ela sai em `GET /lancamentos/{id}` e em `GET /lancamentos?data=`, porque `LancamentoResponse` carrega o campo `Descricao` (`src/Lancamentos.Api/LancamentoEndpoints.cs`, no commit `139736e`). Esse é o vetor.
-  - O evento `LancamentoRegistrado` não carrega a descrição: o contrato em `src/FluxoCaixa.Contracts/LancamentoRegistrado.cs`, no commit `139736e`, tem só `LancamentoId`, `Data`, `Tipo`, `Valor` e `RegistradoEm`. Um consumidor de fila não recebe o texto livre por esse canal.
+  - O evento `LancamentoRegistrado` não carrega a descrição: o contrato em `src/FluxoCaixa.Contracts/LancamentoRegistrado.cs` tem `LancamentoId`, `Data`, `Tipo`, `Valor`, `RegistradoEm` e `Origem`, que é opcional e só aceita letras minúsculas sem acento, dígitos e hífen, até 50 caracteres. Um consumidor de fila não recebe o texto livre por esse canal.
   - Limites do lado do servidor: a descrição aceita até 200 caracteres (`src/Lancamentos.Domain/Lancamento.cs`, no commit `139736e`). A recusa de caracteres de controle e de formatação Unicode está no commit `6f0534a` (ver a entrada 1).
   - O evento tem o campo `Origem` (commit `b6f1482`). No commit `74e078a` ele ganhou formato restrito: `^[a-z0-9][a-z0-9-]{0,49}\z`, letras minúsculas sem acento, dígitos e hífen, até 50 caracteres, sem começar por hífen (`src/Lancamentos.Domain/Lancamento.cs`, `FormatoDaOrigem`). Por isso `Origem` não é vetor de texto livre. A descrição continua fora do evento, como acima.
   - Não existe filtro de conteúdo semântico. Nenhum filtro confiável detecta uma instrução escrita em linguagem natural, então esse limite não é verificável e não é tratado como mitigação.

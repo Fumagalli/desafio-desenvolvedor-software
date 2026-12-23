@@ -1,0 +1,17 @@
+Painel na porta 8080, gateway do Consolidado (gw) na 8082
+consolidado-gateway nginx version: nginx/1.30.9 nginx: configuration file /etc/nginx/nginx.conf test is successful
+painel nginx version: nginx/1.30.9 nginx: configuration file /etc/nginx/nginx.conf test is successful
+painel 200
+rota-spa 200
+painel-lanc-metrics 403
+painel-cons-metrics 403
+painel-lanc-health 200
+painel-cons-health 200
+gw-metrics 403
+gw-health 200
+corpo-17k 413
+Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'
+Referrer-Policy: no-referrer
+Server: nginx
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
